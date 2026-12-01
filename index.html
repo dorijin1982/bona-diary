@@ -394,6 +394,7 @@ details.more summary{cursor:pointer;color:var(--soft);font-size:.9rem;padding:4p
   <symbol id="i-bee" viewBox="0 0 24 24"><ellipse cx="11" cy="7.2" rx="2.2" ry="3.4" transform="rotate(-20 11 7.2)" style="fill:var(--card)"/><ellipse cx="15" cy="7.6" rx="2" ry="3" transform="rotate(20 15 7.6)" style="fill:var(--card)"/><ellipse cx="13" cy="14.5" rx="7" ry="5" style="fill:var(--sun)"/><path d="M11 9.8v9.4M15 9.8v9.4"/><path d="M20 14.5h2.5"/><circle cx="5" cy="14" r="3.2" style="fill:currentColor"/><path d="M4 10.8l-1.5-2.5M6 10.8l1-2.6"/></symbol>
   <symbol id="i-basket" viewBox="0 0 24 24"><path d="M3 10h18l-2 10H5z"/><path d="M8 10l3-6M16 10l-3-6M9 14v3M12 14v3M15 14v3"/></symbol>
   <symbol id="i-clip" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17.5" rx="2"/><path d="M9 2.5h6v3.5H9zM8.5 10.5h7M8.5 14h7M8.5 17.5h4"/></symbol>
+  <symbol id="i-egg" viewBox="0 0 24 24"><path d="M12 3c-3.6 0-6.5 5.2-6.5 9.4A6.5 6.5 0 0 0 12 19.5a6.5 6.5 0 0 0 6.5-7.1C18.5 8.2 15.6 3 12 3z"/><path d="M8.5 12.5l2 1.5 1.5-2 1.5 2 2-1.5"/></symbol>
   <symbol id="i-land" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 12h6v-4h6v8h6M9 12v9"/><circle cx="15" cy="8" r="1.6" fill="currentColor" stroke="none"/></symbol>
   <symbol id="i-piano" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 20v-6M12 20v-6M16 20v-6"/><path d="M6.5 4v10h3V4M14.5 4v10h3V4" fill="currentColor"/></symbol>
   <symbol id="i-arrow" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M12 16V8M8.5 11.5L12 8l3.5 3.5"/></symbol>
@@ -420,7 +421,7 @@ details.more summary{cursor:pointer;color:var(--soft);font-size:.9rem;padding:4p
 </div></nav>
 
 <script>
-const APP_VER = '11-29 b';   // 고칠 때마다 바꿔서 핸드폰에 새 판이 왔는지 확인
+const APP_VER = '12-01 b';   // 고칠 때마다 바꿔서 핸드폰에 새 판이 왔는지 확인
 
 /* ---------- 날짜 ---------- */
 const pad = n => String(n).padStart(2, '0');
@@ -1792,6 +1793,198 @@ const ARROW = (() => {
   });
 })();
 /* ARROW 끝 */
+/* PET 시작 — 원본 PetGame/pet.js, PetGame/build-pet.js 로 넣음 */
+/* ================= 키우기 게임 코어 (12-01) — BONA DIARY·jy diary 공통. 원본 PetGame/pet.js, PetGame/build-pet.js 가 두 앱 'PET 시작~끝' 사이에 넣음 =================
+   실제 시간으로 천천히 흐름: 저장한 마지막 시각(last)부터 지금까지를 10분씩 나눠 한 번에 계산(앱을 닫아 둔 동안도). 폰 알림 없음.
+   안 돌봐도 죽거나 떠나지 않음 — 수치는 0 에서 멈추고 시무룩·아픔만, 돌보면 다시 나아짐.
+   앱 쪽 할 일: 상태 읽기·저장(BONA = games 문서 pet, jy = 개인 games 문서 pet), data-act="pet" 단추를 PET.act 로 넘기기, 화면에 PET.html(st). */
+const PET = (() => {
+  const H = 3600e3, STEP = 600e3, MAX_CATCH = 14 * 24 * H;      // 10분 단위, 최대 14일까지만 따라잡음(그 뒤는 바닥에서 멈춘 채)
+  const HATCH_MS = 3 * 60e3;                                       // 알은 3분 뒤 깨어남
+  const STAGES = [{ k: 'egg', t: '알' }, { k: 'baby', t: '아기', at: 0, base: 5 }, { k: 'kid', t: '어린이', at: 2 * 24 * H, base: 9 }, { k: 'adult', t: '어른', at: 5 * 24 * H, base: 14 }];
+  const RATE = {                                                    // 한 시간에 줄어드는 양(100 이 가득) — 하루 한두 번 돌보면 넉넉하게
+    full: { awake: 3.5, asleep: 1.5 }, joy: { awake: 2.5, asleep: 1 }, clean: 2, energyAwake: 3, energySleep: 15, poopEvery: 6 * H, poopDirt: 1.5, weightBack: 0.3,
+  };
+  const HATS = [
+    { k: 'none', t: '없음' }, { k: 'ribbon', t: '리본', need: 'baby' }, { k: 'cap', t: '꼬마 모자', need: 'kid' },
+    { k: 'flower', t: '꽃핀', days: 3 }, { k: 'crown', t: '왕관', need: 'adult' }, { k: 'glasses', t: '동글 안경', days: 7 },
+  ];
+  const ROOMS = [
+    { k: 'room', t: '내 방' }, { k: 'sky', t: '하늘', need: 'baby' }, { k: 'forest', t: '숲', need: 'kid' },
+    { k: 'night', t: '밤하늘', days: 5 }, { k: 'sea', t: '바다', need: 'adult' },
+  ];
+  const STAT = [['full', '배부름'], ['joy', '기분'], ['clean', '깨끗함'], ['energy', '기운']];
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const clamp = v => Math.max(0, Math.min(100, v));
+  const ymd = t => { const d = new Date(t); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+  const bat = w => { const c = String(w || '').charCodeAt(String(w || '').length - 1) - 0xAC00; return c >= 0 && c < 11172 ? c % 28 : 0; };      /* 받침: 0 없음, 8 ㄹ */
+  const iga = w => w + (bat(w) ? '이' : '가'), ro = w => w + (bat(w) && bat(w) !== 8 ? '으로' : '로');
+  const stageIdx = k => STAGES.findIndex(s => s.k === k);
+  let play = null, note = '', decoOpen = false;                                       // 놀아 주기 미니 놀이(저장 안 함), 방금 한 일 알림
+
+  function fresh(now) { return { v: 1, made: now, last: now, hatched: 0, name: '', stage: 'egg', full: 80, joy: 80, clean: 90, energy: 80, weight: 5, poop: 0, poopAcc: 0, starve: 0, sick: false, asleep: false, snackDay: '', snacks: 0, days: {}, hat: 'none', room: 'room', seen: [] }; }
+  function load(raw, now) { const st = raw && raw.v === 1 ? { ...fresh(now), ...raw, days: { ...(raw.days || {}) }, seen: [...(raw.seen || [])] } : fresh(now); return st; }
+  const careDays = st => Object.values(st.days || {}).filter(n => n >= 2).length;
+  const baseW = st => (STAGES[stageIdx(st.stage)] || STAGES[1]).base || 5;
+  const fat = st => st.stage !== 'egg' && st.weight > baseW(st) * 1.5;
+  function unlocked(list, st) { const si = stageIdx(st.stage), cd = careDays(st); return list.filter(x => (!x.need || si >= stageIdx(x.need)) && (!x.days || cd >= x.days)); }
+  function mood(st) {
+    if (st.stage === 'egg') return 'egg';
+    if (st.asleep) return 'sleep';
+    if (st.sick) return 'sick';
+    if (st.full < 25 || st.joy < 25 || st.clean < 25 || st.energy < 15) return 'sad';
+    return st.joy >= 60 && st.full >= 50 ? 'happy' : 'ok';
+  }
+  const MOOD_T = { egg: '알 속에서 자라는 중', sleep: '쿨쿨 자는 중', sick: '조금 아파요', sad: '시무룩해요', happy: '기분 좋아요', ok: '괜찮아요' };
+  function grow(st) {                                               // 깨어난 뒤 지난 시간으로 단계
+    if (st.stage === 'egg' || !st.hatched) return;
+    const age = st.last - st.hatched; let k = 'baby';
+    for (const s of STAGES) if (s.at != null && age >= s.at) k = s.k;
+    if (stageIdx(k) > stageIdx(st.stage)) { st.stage = k; st.grewTo = k; st.weight = Math.max(st.weight, baseW(st)); }      /* 자라면 몸무게도 그 단계 기본으로 */
+  }
+  function step(st, ms) {                                           // ms 동안 흐른 만큼(최대 10분 조각)
+    const h = ms / H;
+    if (st.stage === 'egg') return;
+    const sl = st.asleep;
+    st.full = clamp(st.full - (sl ? RATE.full.asleep : RATE.full.awake) * h);
+    st.joy = clamp(st.joy - ((sl ? RATE.joy.asleep : RATE.joy.awake) + (st.sick ? 1.5 : 0) + (st.poop >= 2 ? 1 : 0) + (fat(st) ? 0.8 : 0)) * h);
+    st.clean = clamp(st.clean - (RATE.clean + st.poop * RATE.poopDirt) * h);
+    st.energy = clamp(st.energy + (sl ? RATE.energySleep : -RATE.energyAwake) * h);
+    if (!sl) { st.poopAcc += ms; if (st.poopAcc >= RATE.poopEvery) { st.poopAcc = 0; st.poop = Math.min(3, st.poop + 1); } }
+    const b = baseW(st); if (st.weight > b) st.weight = Math.max(b, st.weight - RATE.weightBack * h);
+    st.starve = st.full <= 0 ? st.starve + ms : 0;
+    if (!st.sick && (st.clean < 15 || st.starve >= 6 * H)) st.sick = true;
+    if (sl && st.energy >= 100) st.asleep = false;                  // 다 자면 저절로 깸
+  }
+  function heal(st) { if (st.sick && st.clean >= 50 && st.full >= 40) { st.sick = false; return true; } return false; }
+  function catchUp(st, now) {                                       // 마지막 시각부터 지금까지 한 번에
+    if (st.stage === 'egg') { if (now - st.made >= HATCH_MS) { st.stage = 'baby'; st.hatched = st.made + HATCH_MS; st.last = st.hatched; st.needName = !st.name; } else { st.last = now; return st; } }
+    let from = Math.max(st.last, now - MAX_CATCH);
+    while (from < now) { const d = Math.min(STEP, now - from); st.last = from + d; step(st, d); grow(st); from += d; }
+    st.last = now; heal(st); return st;
+  }
+  function care(st, now) { const d = ymd(now); st.days[d] = (st.days[d] || 0) + 1; const ks = Object.keys(st.days).sort(); for (const k of ks.slice(0, Math.max(0, ks.length - 30))) delete st.days[k]; }
+  function act(st, v, now, val) {                                   // 돌보기 — 바뀌었으면 true(앱이 저장)
+    note = ''; delete st.grewTo; decoOpen = ['hat', 'room', 'nameEdit', 'name', 'nameCancel'].includes(v);      /* 꾸미기 고르는 동안 접힘 열어 둠 */      /* '자랐어요' 알림은 다음에 무엇이든 누르면 지움 */
+    if (v === 'name') { const n = String(val || '').replace(/\s+/g, ' ').trim().slice(0, 10); if (!n) { note = '이름을 적어 주세요'; return false; } st.name = n; st.needName = false; note = `이름을 '${n}'${ro(n).slice(n.length)} 정했어요`; return true; }
+    if (v === 'nameEdit') { st.needName = true; return false; }
+    if (v === 'nameCancel') { st.needName = !st.name; return false; }
+    if (v === 'hat' || v === 'room') { const L = v === 'hat' ? HATS : ROOMS; if (!unlocked(L, st).some(x => x.k === val)) return false; st[v] = val; note = '꾸미기를 바꿨어요'; return true; }
+    if (st.stage === 'egg') return false;
+    if (v === 'light') { st.asleep = !st.asleep; if (st.asleep) play = null; note = st.asleep ? '불을 껐어요. 쿨쿨…' : '불을 켰어요'; care(st, now); return true; }
+    if (st.asleep) { note = '자는 중이에요. 불을 켜면 깨요'; return false; }
+    const nm = st.name || '아이';
+    if (v === 'meal') { if (st.full >= 95) { note = '배불러서 더는 못 먹겠대요'; return false; } st.full = clamp(st.full + 35); st.weight += 1; note = `${iga(nm)} 밥을 냠냠 먹었어요`; }
+    else if (v === 'snack') {
+      const d = ymd(now); if (st.snackDay !== d) { st.snackDay = d; st.snacks = 0; }
+      st.snacks++; st.full = clamp(st.full + 10); st.joy = clamp(st.joy + 10); st.weight += 3;
+      note = st.snacks > 3 ? '간식을 너무 많이 먹었어요. 살이 쪄요!' : '간식이 맛있대요';
+    }
+    else if (v === 'bath') { st.clean = 100; note = '뽀득뽀득 깨끗해졌어요'; }
+    else if (v === 'poop') { if (!st.poop) { note = '치울 똥이 없어요'; return false; } st.poop = 0; st.clean = clamp(st.clean + 10); note = '똥을 치웠어요'; }
+    else if (v === 'play') { if (st.energy < 10) { note = '너무 졸려서 못 놀겠대요. 재워 주세요'; return false; } play = { round: 1, ok: 0, fb: '', ans: Math.random() < 0.5 ? 'L' : 'R' }; return false; }
+    else if (v === 'L' || v === 'R') {
+      if (!play) return false;
+      const hit = v === play.ans; play.ok += hit ? 1 : 0; play.fb = hit ? '맞았어요! 여기 있지롱' : `아쉬워요, ${play.ans === 'L' ? '왼손' : '오른손'}에 있었어요`;
+      if (play.round >= 3) { const ok = play.ok; st.joy = clamp(st.joy + 4 + ok * 8); st.energy = clamp(st.energy - 6); st.weight = Math.max(baseW(st), st.weight - 1); play = null; note = `놀이 끝! 3번 중 ${ok}번 맞혔어요. 기분이 좋아졌어요`; care(st, now); heal(st); return true; }
+      play.round++; play.ans = Math.random() < 0.5 ? 'L' : 'R'; return false;
+    }
+    else if (v === 'playStop') { play = null; return false; }
+    else return false;
+    care(st, now); if (heal(st)) note += ' · 다 나았어요!'; return true;
+  }
+
+  /* ---- 그림: 직접 그린 동글이(SVG). 단계·기분·살·모자·방 ---- */
+  const ROOM_SVG = {
+    room: '<rect width="240" height="200" fill="#fdf1e3"/><rect y="150" width="240" height="50" fill="#e8c9a0"/><rect x="24" y="30" width="54" height="44" rx="4" fill="#cfe8f7" stroke="#b78b5b" stroke-width="4"/><path d="M51 30v44M24 52h54" stroke="#b78b5b" stroke-width="3"/>',
+    sky: '<rect width="240" height="200" fill="#bfe3ff"/><g fill="#fff"><ellipse cx="56" cy="44" rx="26" ry="12"/><ellipse cx="74" cy="38" rx="16" ry="11"/><ellipse cx="178" cy="62" rx="22" ry="10"/></g><rect y="160" width="240" height="40" fill="#bde7a8"/>',
+    forest: '<rect width="240" height="200" fill="#dff3d8"/><g fill="#6fb35c"><path d="M30 150l22-60 22 60z"/><path d="M190 150l20-52 20 52z"/></g><g fill="#8b5e3c"><rect x="48" y="150" width="8" height="12"/><rect x="206" y="150" width="8" height="12"/></g><rect y="160" width="240" height="40" fill="#9fd486"/>',
+    night: '<rect width="240" height="200" fill="#26315c"/><g fill="#ffe9a8"><circle cx="40" cy="36" r="2"/><circle cx="90" cy="20" r="1.6"/><circle cx="150" cy="44" r="2.2"/><circle cx="208" cy="26" r="1.8"/><circle cx="196" cy="70" r="1.5"/></g><circle cx="190" cy="40" r="14" fill="#fff4c4"/><circle cx="196" cy="36" r="12" fill="#26315c"/><rect y="160" width="240" height="40" fill="#3b4a7a"/>',
+    sea: '<rect width="240" height="200" fill="#c6efff"/><rect y="120" width="240" height="80" fill="#5cc3e6"/><path d="M0 128q15-8 30 0t30 0 30 0 30 0 30 0 30 0 30 0 30 0" fill="none" stroke="#fff" stroke-width="3"/><rect y="168" width="240" height="32" fill="#f3dcab"/>',
+  };
+  const BODY = { baby: { c: '#ffd36e', d: '#e9b13e' }, kid: { c: '#ffb38a', d: '#e98d5f' }, adult: { c: '#9fd8c9', d: '#5fb39d' } };
+  function face(m, cx, cy) {
+    const eye = m === 'sleep' ? `<path d="M${cx - 16} ${cy}q6 5 12 0M${cx + 4} ${cy}q6 5 12 0" stroke="#3a2b25" stroke-width="3" fill="none" stroke-linecap="round"/>`
+      : m === 'sad' || m === 'sick' ? `<circle cx="${cx - 10}" cy="${cy + 2}" r="4" fill="#3a2b25"/><circle cx="${cx + 10}" cy="${cy + 2}" r="4" fill="#3a2b25"/><path d="M${cx - 17} ${cy - 6}l8 -4M${cx + 17} ${cy - 6}l-8 -4" stroke="#3a2b25" stroke-width="2.5" stroke-linecap="round"/>`
+      : `<circle cx="${cx - 10}" cy="${cy}" r="5" fill="#3a2b25"/><circle cx="${cx + 10}" cy="${cy}" r="5" fill="#3a2b25"/><circle cx="${cx - 8}" cy="${cy - 2}" r="1.6" fill="#fff"/><circle cx="${cx + 12}" cy="${cy - 2}" r="1.6" fill="#fff"/>`;
+    const mouth = m === 'happy' ? `<path d="M${cx - 8} ${cy + 12}q8 9 16 0" stroke="#3a2b25" stroke-width="3" fill="#e86a6a" stroke-linecap="round"/>`
+      : m === 'sad' || m === 'sick' ? `<path d="M${cx - 7} ${cy + 17}q7-6 14 0" stroke="#3a2b25" stroke-width="3" fill="none" stroke-linecap="round"/>`
+      : m === 'sleep' ? `<circle cx="${cx}" cy="${cy + 13}" r="3" fill="#3a2b25"/>` : `<path d="M${cx - 6} ${cy + 13}h12" stroke="#3a2b25" stroke-width="3" stroke-linecap="round"/>`;
+    const cheek = m === 'sick' ? '#9ec6ff' : '#ff9a9a';
+    return eye + mouth + `<ellipse cx="${cx - 20}" cy="${cy + 9}" rx="5" ry="3" fill="${cheek}" opacity=".7"/><ellipse cx="${cx + 20}" cy="${cy + 9}" rx="5" ry="3" fill="${cheek}" opacity=".7"/>`;
+  }
+  function hat(k, cx, top) {
+    if (k === 'ribbon') return `<g transform="translate(${cx + 14} ${top + 4})"><path d="M0 0l-14-8v16zM0 0l14-8v16z" fill="#ff6fa8"/><circle r="4" fill="#ff9fc7"/></g>`;
+    if (k === 'cap') return `<path d="M${cx - 22} ${top + 6}q22-26 44 0z" fill="#5a8dee"/><rect x="${cx - 4}" y="${top - 14}" width="8" height="8" rx="4" fill="#ffd36e"/><path d="M${cx + 20} ${top + 6}h16" stroke="#3f6fd0" stroke-width="5" stroke-linecap="round"/>`;
+    if (k === 'flower') return `<g transform="translate(${cx - 18} ${top + 6})">${[0, 72, 144, 216, 288].map(a => `<circle cx="${7 * Math.cos(a * Math.PI / 180)}" cy="${7 * Math.sin(a * Math.PI / 180)}" r="5" fill="#ffffff" stroke="#ffb3cf"/>`).join('')}<circle r="4" fill="#ffd36e"/></g>`;
+    if (k === 'crown') return `<path d="M${cx - 18} ${top + 4}l4-18 8 10 6-14 6 14 8-10 4 18z" fill="#ffd23f" stroke="#e0a800" stroke-width="2"/>`;
+    return '';
+  }
+  function glasses(cx, cy) { return `<g fill="none" stroke="#3a2b25" stroke-width="2.5"><circle cx="${cx - 10}" cy="${cy}" r="9"/><circle cx="${cx + 10}" cy="${cy}" r="9"/><path d="M${cx - 1} ${cy}h2"/></g>`; }
+  function svg(st) {
+    const m = mood(st), room = ROOM_SVG[st.room] || ROOM_SVG.room, dark = st.asleep ? '<rect width="240" height="200" fill="#0b1026" opacity=".55"/>' : '';
+    const poop = Array.from({ length: st.stage === 'egg' ? 0 : st.poop }, (_, i) => `<g transform="translate(${36 + i * 26} 170)"><ellipse cx="0" cy="0" rx="9" ry="5" fill="#8a5a35"/><ellipse cx="0" cy="-5" rx="6" ry="4" fill="#9b6a43"/><ellipse cx="0" cy="-9" rx="3" ry="3" fill="#a87650"/></g>`).join('');
+    let pet;
+    if (st.stage === 'egg') pet = `<g class="pet-wob"><ellipse cx="120" cy="120" rx="34" ry="44" fill="#fffaf0" stroke="#e7d5b5" stroke-width="3"/><circle cx="106" cy="104" r="6" fill="#ffd36e"/><circle cx="132" cy="128" r="8" fill="#9fd8c9"/><circle cx="114" cy="146" r="5" fill="#ffb38a"/></g>`;
+    else {
+      const B = BODY[st.stage] || BODY.baby, sz = st.stage === 'baby' ? 34 : st.stage === 'kid' ? 42 : 50, wide = fat(st) ? 1.25 : 1, cy = 160 - sz, cx = 120;
+      const ears = st.stage === 'baby' ? '' : `<ellipse cx="${cx - sz * 0.6}" cy="${cy - sz * 0.75}" rx="${sz * 0.22}" ry="${sz * 0.32}" fill="${B.c}" stroke="${B.d}" stroke-width="3"/><ellipse cx="${cx + sz * 0.6}" cy="${cy - sz * 0.75}" rx="${sz * 0.22}" ry="${sz * 0.32}" fill="${B.c}" stroke="${B.d}" stroke-width="3"/>`;
+      const tail = st.stage === 'adult' ? `<path d="M${cx + sz * wide * 0.9} ${cy + 10}q26-6 18-30" stroke="${B.d}" stroke-width="6" fill="none" stroke-linecap="round"/>` : '';
+      const feet = st.stage === 'baby' ? '' : `<ellipse cx="${cx - sz * 0.45}" cy="${cy + sz * 0.95}" rx="${sz * 0.25}" ry="${sz * 0.12}" fill="${B.d}"/><ellipse cx="${cx + sz * 0.45}" cy="${cy + sz * 0.95}" rx="${sz * 0.25}" ry="${sz * 0.12}" fill="${B.d}"/>`;
+      const zz = m === 'sleep' ? `<text x="${cx + sz}" y="${cy - sz}" font-size="20" fill="#fff" font-weight="700">z z</text>` : '';
+      const sick = m === 'sick' ? `<path d="M${cx + sz * 0.3} ${cy - sz * 0.55}l14 8" stroke="#fff" stroke-width="6" stroke-linecap="round"/><path d="M${cx + sz * 0.3} ${cy - sz * 0.55}l14 8" stroke="#f3a0a0" stroke-width="2" stroke-dasharray="3 3"/>` : '';
+      pet = `<g class="${m === 'happy' ? 'pet-hop' : ''}">${tail}${ears}${feet}<ellipse cx="${cx}" cy="${cy}" rx="${sz * wide}" ry="${sz}" fill="${B.c}" stroke="${B.d}" stroke-width="3"/>${face(m, cx, cy - 4)}${st.hat === 'glasses' ? glasses(cx, cy - 4) : ''}${hat(st.hat, cx, cy - sz)}${sick}${zz}</g>`;
+    }
+    return `<svg class="pet-svg" viewBox="0 0 240 200" role="img" aria-label="${esc(describe(st))}" focusable="false">${room}${poop}${pet}${dark}</svg>`;
+  }
+  function describe(st) {
+    if (st.stage === 'egg') return '알이 흔들흔들, 곧 깨어나요';
+    const s = STAGES[stageIdx(st.stage)].t, bits = [`${st.name || '이름 없는 아이'}, ${s}`, MOOD_T[mood(st)]];
+    if (st.poop) bits.push(`똥 ${st.poop}개`); if (fat(st)) bits.push('통통해요');
+    const h = HATS.find(x => x.k === st.hat); if (h && h.k !== 'none') bits.push(h.t + ' 씀');
+    return bits.join(', ');
+  }
+  function summary(st) { return st.stage === 'egg' ? '알이 깨어나기를 기다려요' : `${st.name || '이름 없음'} · ${STAGES[stageIdx(st.stage)].t} · ${MOOD_T[mood(st)]}`; }
+
+  /* ---- 화면 ---- */
+  function html(st, now) {
+    const m = mood(st), egg = st.stage === 'egg', left = egg ? Math.max(0, HATCH_MS - (now - st.made)) : 0;
+    const bars = egg ? '' : `<div class="pet-bars">${STAT.map(([k, t]) => { const v = Math.round(st[k]); return `<div class="pet-bar ${v < 25 ? 'low' : ''}"><span>${t}</span><span class="pet-meter" role="meter" aria-label="${t} ${v}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${v}"><i style="width:${v}%"></i></span><b class="num">${v}</b></div>`; }).join('')}</div>`;
+    const B = (v, t, dis) => `<button type="button" class="btn sm" data-act="pet" data-v="${v}" ${dis ? 'disabled' : ''}>${t}</button>`;
+    const acts = egg ? '' : st.asleep ? `<div class="pet-acts">${B('light', '불 켜기 (깨우기)')}</div>`
+      : play ? `<div class="pet-play" role="group" aria-label="어느 손에 있을까 놀이"><p style="margin:0"><b>어느 손에 있을까?</b> ${play.round}/3번째 · 맞힌 수 ${play.ok}</p>${play.fb ? `<p class="small" role="status" style="margin:0">${esc(play.fb)}</p>` : ''}<div class="pet-acts">${B('L', '✋ 왼손')}${B('R', '오른손 ✋')}<button type="button" class="btn ghost sm" data-act="pet" data-v="playStop">그만</button></div></div>`
+      : `<div class="pet-acts">${B('meal', '🍚 밥 주기')}${B('snack', '🍪 간식')}${B('play', '⚽ 놀아 주기')}${B('bath', '🫧 씻기기')}${B('poop', `🧻 똥 치우기${st.poop ? ' (' + st.poop + ')' : ''}`, !st.poop)}${B('light', '🌙 불 끄기 (재우기)')}</div>`;
+    const naming = !egg && st.needName ? `<div class="pet-name" role="group" aria-label="이름 짓기"><label class="lb">${st.name ? '새 이름' : '알이 깨어났어요! 이름을 지어 주세요'}<input class="field" id="petName" maxlength="10" value="${esc(st.name)}" placeholder="예: 몽실이" autocomplete="off"></label><div class="pet-acts"><button type="button" class="btn sm" data-act="pet" data-v="name">이름 정하기</button>${st.name ? '<button type="button" class="btn ghost sm" data-act="pet" data-v="nameCancel">그대로 두기</button>' : ''}</div></div>` : '';
+    const hs = unlocked(HATS, st), rs = unlocked(ROOMS, st), cd = careDays(st);
+    const lockHint = (L, have) => L.filter(x => !have.includes(x)).map(x => `${x.t}(${x.need ? STAGES[stageIdx(x.need)].t + '가 되면' : '잘 돌본 날 ' + x.days + '일'})`).join(', ');
+    const deco = egg ? '' : `<details class="pet-deco" ${decoOpen ? 'open' : ''}><summary>꾸미기 · 이름</summary>
+      <div class="pet-chips" role="group" aria-label="모자·소품">${hs.map(x => `<button type="button" class="chip" data-act="pet" data-v="hat" data-x="${x.k}" aria-pressed="${st.hat === x.k}">${x.t}</button>`).join('')}</div>
+      <div class="pet-chips" role="group" aria-label="방 배경">${rs.map(x => `<button type="button" class="chip" data-act="pet" data-v="room" data-x="${x.k}" aria-pressed="${st.room === x.k}">${x.t}</button>`).join('')}</div>
+      ${lockHint(HATS, hs) || lockHint(ROOMS, rs) ? `<p class="small muted" style="margin:0">아직 잠긴 것: ${esc([lockHint(HATS, hs), lockHint(ROOMS, rs)].filter(Boolean).join(', '))} · 잘 돌본 날 ${cd}일(하루 두 번 넘게 돌본 날)</p>` : ''}
+      <div><button type="button" class="btn ghost sm" data-act="pet" data-v="nameEdit">이름 바꾸기</button></div></details>`;
+    const grew = st.grewTo ? `<p class="pet-note" role="status">${esc(iga(st.name || '아이'))} ${ro(STAGES[stageIdx(st.grewTo)].t)} 자랐어요! 🎉</p>` : '';
+    return `<div class="pet" data-mood="${m}">
+      <div class="pet-head"><b>${egg ? '알' : esc(st.name || '이름을 지어 주세요')}</b><span class="muted">${egg ? `${Math.ceil(left / 60e3)}분 뒤 깨어나요` : `${STAGES[stageIdx(st.stage)].t} · ${MOOD_T[m]}${fat(st) ? ' · 통통' : ''}`}</span></div>
+      <div class="pet-stage">${svg(st)}</div>
+      ${grew}${note ? `<p class="pet-note" role="status">${esc(note)}</p>` : ''}${naming}${bars}${acts}${deco}
+      <p class="small muted" style="margin:0">하루 한두 번 돌봐 주면 충분해요. 안 돌봐도 떠나지 않지만 시무룩해지거나 아플 수 있어요.</p>
+    </div>`;
+  }
+  const CSS = `.pet{display:grid;gap:10px;min-width:0}.pet-head{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}.pet-head b{font-size:1.15rem}
+.pet-stage{border-radius:16px;overflow:hidden;border:1px solid var(--line,#ddd);max-width:420px;width:100%;justify-self:center}.pet-svg{display:block;width:100%;height:auto}
+.pet-bars{display:grid;gap:6px}.pet-bar{display:grid;grid-template-columns:4.5em minmax(0,1fr) 2.2em;gap:8px;align-items:center;font-size:.9rem}.pet-bar b{text-align:right}
+.pet-meter{height:10px;border-radius:99px;background:var(--line,#e5e5e5);overflow:hidden}.pet-meter i{display:block;height:100%;background:var(--mint,var(--accent,#3bb59a));border-radius:99px}.pet-bar.low .pet-meter i{background:var(--berry,var(--danger,#e05a6a))}
+.pet-acts,.pet-chips{display:flex;flex-wrap:wrap;gap:6px}.pet-acts .btn{min-height:40px}.pet-note{margin:0;font-weight:600}.pet-play,.pet-name{display:grid;gap:8px;padding:10px;border-radius:12px;border:1px dashed var(--line,#ccc)}
+.pet-deco{display:grid;gap:8px}.pet-deco>summary{cursor:pointer;font-weight:600}.pet-deco[open]{display:grid}
+@keyframes petwob{0%,100%{transform:rotate(0)}25%{transform:rotate(-4deg)}75%{transform:rotate(4deg)}}@keyframes pethop{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+.pet-wob{transform-origin:120px 160px;animation:petwob 2.4s ease-in-out infinite}.pet-hop{animation:pethop 1.6s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){.pet-wob,.pet-hop{animation:none}}`;
+  if (typeof document !== 'undefined' && !document.getElementById('petCss')) { const el = document.createElement('style'); el.id = 'petCss'; el.textContent = CSS; document.head.appendChild(el); }      /* 화면 꾸밈은 코어가 직접 넣음(두 앱 같게) */
+  function takeGrew(st) { const g = st.grewTo; delete st.grewTo; return g; }
+  function clearNote() { note = ''; }
+  return { load, catchUp, act, html, summary, describe, mood, careDays, unlocked, takeGrew, clearNote, playing: () => !!play, CSS, HATS, ROOMS, STAGES, RATE, HATCH_MS };
+})();
+/* PET 끝 */
 /* ---------- 미니게임 ---------- */
 const MEMO_ICONS = ['tooth', 'book', 'pencil', 'bag', 'clock', 'heart', 'music', 'run'];
 const MATH_SEC = 60, WHACK_SEC = 30;
@@ -1805,7 +1998,17 @@ const GAMES = {
   land: { name: '땅따먹기', ic: 'land', desc: '땅을 차지하면 숨은 그림이 보여요 · 누르고 있는 동안 움직여요', unit: '점' },
   piano: { name: '피아노', ic: 'piano', desc: '북 박자에 맞춰 건반 콕!', unit: '점', lv: true },
   arrow: { name: '화살표 톡톡', ic: 'arrow', desc: '박자에 맞춰 9칸 화살표 톡!', unit: '점', lv: true },
+  pet: { name: '키우기', ic: 'egg', desc: '알을 깨워 이름 짓고, 밥·놀이·씻기·재우기로 돌봐요', unit: '', pet: true },
 };
+/* 키우기 (코어 = PET, 원본 PetGame/pet.js): 상태는 games 문서 pet(백업에 같이 들어감). 실제 시간으로 흐르고 열 때 지난 시간만큼 한 번에 계산 */
+function petState() { const now = Date.now(), st = PET.load((S.games || {}).pet, now); PET.catchUp(st, now); return st; }
+function petSaveQuiet(st) { docs.games = { ...S.games, kind: 'games', pet: JSON.parse(JSON.stringify(st)) }; S = build(docs); localSave(); }      /* 그리는 중 저장(다시 그리지 않음) */
+function petAct(v, x) {
+  const st = petState(), val = v === 'name' ? (document.getElementById('petName') || {}).value : x;
+  PET.act(st, v, Date.now(), val); petSaveQuiet(st); render();
+  setTimeout(() => { const e = (v === 'nameEdit' ? document.getElementById('petName') : null) || document.querySelector(`[data-act="pet"][data-v="${v}"]${x ? `[data-x="${x}"]` : ''}`) || document.querySelector('.pet-acts .btn:not([disabled])'); if (e) e.focus({ preventScroll: true }); }, 0);
+}
+setInterval(() => { const g = UI.game; if (UI.tab === 'game' && g && g.type === 'pet' && !document.hidden && (document.activeElement || {}).id !== 'petName' && !PET.playing()) render(); }, 60000);      /* 열어 둔 동안 1분마다 수치 새로 */
 const WORD_Q = 10;
 
 function wordQs() {          // 많이 틀린 단어가 더 자주 나오게 골라 10문제
@@ -1855,6 +2058,7 @@ function flushPlay() {                             // 다시 그리지 않고 �
 }
 setInterval(() => {
   const g = UI.game; if (!g || g.over || document.hidden || UI.tab !== 'game') return;
+  if (g.type === 'pet') return;                                     // 키우기: 게임 시간에 안 셈(12-01 b)
   if (g.type === 'land' && !LAND.running(g.L)) return;            // 땅따먹기: 고르는 화면·멈춤 동안은 안 셈
   if (GAMES[g.type].lv && !(g.A && RH[g.type]().running(g.A))) return;   // 피아노·화살표 톡톡도 같음
   playSec++;
@@ -1871,6 +2075,7 @@ setInterval(() => {
 document.addEventListener('visibilitychange', () => { if (document.hidden) flushPlay(); });
 
 const gameOpen = () => (S.settings.gameLock === false || tasksLeft() === 0) && gameTimeLeft() > 0;
+const petOpen = () => S.settings.gameLock === false || tasksLeft() === 0;      /* 키우기: 시간이 다 돼도 열림(할 일 잠금은 다른 게임과 같음) */
 
 function mathQ() {
   let text, ans, near;
@@ -1912,6 +2117,8 @@ function startGame(type) {
     UI.game = { type, L: LAND.newGame(), score: 0, over: false };       // 혼자 하는 그림 찾기, 바로 시작
   } else if (type === 'piano' || type === 'arrow') {
     UI.game = { type, pick: true, score: 0, over: false };              // 먼저 단계 고르기
+  } else if (type === 'pet') {
+    UI.game = { type, over: false };                                     // 키우기: 끝이 없는 돌보기 화면
   }
   render(); window.scrollTo(0, 0);
   if (type === 'catch') rafId = requestAnimationFrame(loopCatch);
@@ -2290,8 +2497,8 @@ function vGame() {
       <div class="games">${Object.entries(GAMES).map(([t, x]) => `
         <div class="gcard">${ic(x.ic)}<h3>${x.name}</h3>
           <span class="muted">${x.desc}</span>
-          <span class="muted">${t === 'word' && S.words.length < 4 ? `공부 탭에서 단어를 4개 넣으면 열려요 (지금 ${S.words.length}개)` : `최고: ${x.lv ? (lv => lv ? `<b class="num">${lvBest(gs, t, lv)}</b>${x.unit} (${PIANO.LEVELS[lv].name})` : '아직 없음')(['hard', 'normal', 'easy'].find(l => lvBest(gs, t, l))) : gs[t + 'Best'] ? `<b class="num">${gs[t + 'Best']}</b>${x.unit}` : '아직 없음'}`}</span>
-          <button class="btn sm" data-act="gstart" data-g="${t}" ${open && (t !== 'word' || S.words.length >= 4) ? '' : 'disabled'}>시작</button></div>`).join('')}
+          <span class="muted">${x.pet ? esc(PET.summary(petState())) : t === 'word' && S.words.length < 4 ? `공부 탭에서 단어를 4개 넣으면 열려요 (지금 ${S.words.length}개)` : `최고: ${x.lv ? (lv => lv ? `<b class="num">${lvBest(gs, t, lv)}</b>${x.unit} (${PIANO.LEVELS[lv].name})` : '아직 없음')(['hard', 'normal', 'easy'].find(l => lvBest(gs, t, l))) : gs[t + 'Best'] ? `<b class="num">${gs[t + 'Best']}</b>${x.unit}` : '아직 없음'}`}</span>
+          ${x.pet ? '<span class="muted small">시간 제한 없음</span>' : ''}<button class="btn sm" data-act="gstart" data-g="${t}" ${(x.pet ? petOpen() : open) && (t !== 'word' || S.words.length >= 4) ? '' : 'disabled'}>${x.pet ? '돌보기' : '시작'}</button></div>`).join('')}
       </div>
     </section>`;
   }
@@ -2338,6 +2545,7 @@ function vGame() {
     </section>`;
   }
   if (g.type === 'land') return `<section class="card">${bar}${LAND.html(g.L)}</section>`;
+  if (g.type === 'pet') { const st = petState(), raw = (S.games || {}).pet; if (!raw || raw.stage !== st.stage || !!raw.needName !== !!st.needName || st.last - (raw.last || 0) > 30 * 60e3) petSaveQuiet(st); return `<section class="card">${bar}${PET.html(st, Date.now())}</section>`; }
   if (G.lv) {
     if (g.pick) {
       const lv = rhLv(g.type), pn = g.type === 'piano';
@@ -2662,7 +2870,8 @@ document.addEventListener('click', e => {
       break;
     }
     case 'allergy': { const st = clone(S.settings), n = +b.dataset.n, s = new Set(st.allergy || []); s.has(n) ? s.delete(n) : s.add(n); st.allergy = [...s].sort((a, c) => a - c); saveSettings(st); break; }
-    case 'gstart': if (gameOpen()) startGame(b.dataset.g); else render(); break;
+    case 'gstart': if (b.dataset.g === 'pet' ? petOpen() : gameOpen()) startGame(b.dataset.g); else render(); break;
+    case 'pet': petAct(b.dataset.v, b.dataset.x); break;
     case 'gquit': flushPlay(); stopTimer(); UI.game = null; render(); break;
     case 'rhLv': UI.rhLv = { ...UI.rhLv, [b.dataset.g]: PIANO.LEVELS[b.dataset.v] ? b.dataset.v : 'easy' }; render(); break;
     case 'rhGo': if (gameOpen() && RH[b.dataset.g]) rhGo(b.dataset.g); else { UI.game = null; render(); } break;
