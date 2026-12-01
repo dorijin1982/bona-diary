@@ -165,6 +165,7 @@ nav.tabs button[aria-current="page"]{color:var(--berry);background:var(--berry-b
 .gcard .btn{width:100%}
 .btn:disabled{opacity:.4;cursor:default}
 .lock{background:var(--sun-bg);color:var(--sun-ink);border-radius:14px;padding:12px 14px;font-family:var(--display);text-align:center}
+.petgo{margin-top:8px;border:0;background:none;color:inherit;font:inherit;font-weight:700;text-decoration:underline;text-underline-offset:3px;min-height:36px;padding:4px 6px;border-radius:8px;cursor:pointer}
 .memo{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .mcard{aspect-ratio:1;border-radius:14px;border:2px solid transparent;background:var(--berry);color:var(--on-berry);display:grid;place-items:center;padding:0;transition:transform .15s}
 .mcard .ic{width:36px;height:36px}
@@ -421,7 +422,7 @@ details.more summary{cursor:pointer;color:var(--soft);font-size:.9rem;padding:4p
 </div></nav>
 
 <script>
-const APP_VER = '12-01 b';   // 고칠 때마다 바꿔서 핸드폰에 새 판이 왔는지 확인
+const APP_VER = '12-01 e';   // 고칠 때마다 바꿔서 핸드폰에 새 판이 왔는지 확인
 
 /* ---------- 날짜 ---------- */
 const pad = n => String(n).padStart(2, '0');
@@ -1794,15 +1795,17 @@ const ARROW = (() => {
 })();
 /* ARROW 끝 */
 /* PET 시작 — 원본 PetGame/pet.js, PetGame/build-pet.js 로 넣음 */
-/* ================= 키우기 게임 코어 (12-01) — BONA DIARY·jy diary 공통. 원본 PetGame/pet.js, PetGame/build-pet.js 가 두 앱 'PET 시작~끝' 사이에 넣음 =================
+/* ================= 키우기 게임 코어 (12-01 d) — BONA DIARY·jy diary 공통. 원본 PetGame/pet.js, PetGame/build-pet.js 가 두 앱 'PET 시작~끝' 사이에 넣음 =================
    실제 시간으로 천천히 흐름: 저장한 마지막 시각(last)부터 지금까지를 10분씩 나눠 한 번에 계산(앱을 닫아 둔 동안도). 폰 알림 없음.
    안 돌봐도 죽거나 떠나지 않음 — 수치는 0 에서 멈추고 시무룩·아픔만, 돌보면 다시 나아짐.
+   12-01 d: 5종(고양이·공룡·구름 토끼·펭귄·버섯) 중 아이가 고름(st.sp), 알 3분 · 어린이 2일 · 어른 7일, 어린이 때 잘 돌본 날 4일 이상이면 특별한 어른(st.special).
+   그림은 직접 그린 SVG(120×120 몸 + 240×200 방). 그라데이션 defs 는 문서에 한 번(#petDefs).
    앱 쪽 할 일: 상태 읽기·저장(BONA = games 문서 pet, jy = 개인 games 문서 pet), data-act="pet" 단추를 PET.act 로 넘기기, 화면에 PET.html(st). */
 const PET = (() => {
-  const H = 3600e3, STEP = 600e3, MAX_CATCH = 14 * 24 * H;      // 10분 단위, 최대 14일까지만 따라잡음(그 뒤는 바닥에서 멈춘 채)
-  const HATCH_MS = 3 * 60e3;                                       // 알은 3분 뒤 깨어남
-  const STAGES = [{ k: 'egg', t: '알' }, { k: 'baby', t: '아기', at: 0, base: 5 }, { k: 'kid', t: '어린이', at: 2 * 24 * H, base: 9 }, { k: 'adult', t: '어른', at: 5 * 24 * H, base: 14 }];
-  const RATE = {                                                    // 한 시간에 줄어드는 양(100 이 가득) — 하루 한두 번 돌보면 넉넉하게
+  const H = 3600e3, D = 24 * H, STEP = 600e3, MAX_CATCH = 14 * D;      // 10분 단위, 최대 14일까지만 따라잡음(그 뒤는 바닥에서 멈춘 채)
+  const HATCH_MS = 3 * 60e3, SPECIAL_DAYS = 4;                          // 알은 3분 뒤 깨어남, 어린이 때 잘 돌본 날 4일이면 특별한 어른
+  const STAGES = [{ k: 'egg', t: '알' }, { k: 'baby', t: '아기', at: 0, base: 5 }, { k: 'kid', t: '어린이', at: 2 * D, base: 9 }, { k: 'adult', t: '어른', at: 7 * D, base: 14 }];
+  const RATE = {                                                        // 한 시간에 줄어드는 양(100 이 가득) — 하루 한두 번 돌보면 넉넉하게
     full: { awake: 3.5, asleep: 1.5 }, joy: { awake: 2.5, asleep: 1 }, clean: 2, energyAwake: 3, energySleep: 15, poopEvery: 6 * H, poopDirt: 1.5, weightBack: 0.3,
   };
   const HATS = [
@@ -1820,13 +1823,153 @@ const PET = (() => {
   const bat = w => { const c = String(w || '').charCodeAt(String(w || '').length - 1) - 0xAC00; return c >= 0 && c < 11172 ? c % 28 : 0; };      /* 받침: 0 없음, 8 ㄹ */
   const iga = w => w + (bat(w) ? '이' : '가'), ro = w => w + (bat(w) && bat(w) !== 8 ? '으로' : '로');
   const stageIdx = k => STAGES.findIndex(s => s.k === k);
-  let play = null, note = '', decoOpen = false;                                       // 놀아 주기 미니 놀이(저장 안 함), 방금 한 일 알림
+  let play = null, note = '', decoOpen = false, grewShown = {};         // 놀이(저장 안 함), 방금 한 일 알림, 꾸미기 접힘, 자라기 연출 한 번만
 
-  function fresh(now) { return { v: 1, made: now, last: now, hatched: 0, name: '', stage: 'egg', full: 80, joy: 80, clean: 90, energy: 80, weight: 5, poop: 0, poopAcc: 0, starve: 0, sick: false, asleep: false, snackDay: '', snacks: 0, days: {}, hat: 'none', room: 'room', seen: [] }; }
-  function load(raw, now) { const st = raw && raw.v === 1 ? { ...fresh(now), ...raw, days: { ...(raw.days || {}) }, seen: [...(raw.seen || [])] } : fresh(now); return st; }
+  /* ---------- 그림 도구 ---------- */
+  const DEFS = `<svg id="petDefs" width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
+<radialGradient id="pgCheek"><stop offset="0" stop-color="#ff8fa8" stop-opacity=".9"/><stop offset="1" stop-color="#ff8fa8" stop-opacity="0"/></radialGradient>
+<radialGradient id="pgCheekB"><stop offset="0" stop-color="#8fb8ff" stop-opacity=".9"/><stop offset="1" stop-color="#8fb8ff" stop-opacity="0"/></radialGradient>
+<radialGradient id="pgShadow"><stop offset="0" stop-color="#000" stop-opacity=".35"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
+<radialGradient id="pgGlow"><stop offset="0" stop-color="#fff6c8"/><stop offset=".5" stop-color="#ffd36e" stop-opacity=".6"/><stop offset="1" stop-color="#ffd36e" stop-opacity="0"/></radialGradient>
+<linearGradient id="pgCat" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffc98a"/><stop offset="1" stop-color="#f29a4a"/></linearGradient>
+<linearGradient id="pgCatS" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cfc9ff"/><stop offset="1" stop-color="#8a80e8"/></linearGradient>
+<linearGradient id="pgDino" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9fe08a"/><stop offset="1" stop-color="#4fae5c"/></linearGradient>
+<linearGradient id="pgDinoW" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b6f0ff"/><stop offset="1" stop-color="#6cc4e8"/></linearGradient>
+<linearGradient id="pgBun" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#dcd2ff"/></linearGradient>
+<linearGradient id="pgBunS" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#ffd6ea"/></linearGradient>
+<linearGradient id="pgRain" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ff8a8a"/><stop offset=".25" stop-color="#ffd36e"/><stop offset=".5" stop-color="#8fe08a"/><stop offset=".75" stop-color="#8fc8ff"/><stop offset="1" stop-color="#c49bff"/></linearGradient>
+<linearGradient id="pgPen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4c5f96"/><stop offset="1" stop-color="#26335c"/></linearGradient>
+<linearGradient id="pgPenS" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3fc9b8"/><stop offset=".55" stop-color="#4a7fd6"/><stop offset="1" stop-color="#7a5bd6"/></linearGradient>
+<linearGradient id="pgPenB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e7ebf3"/><stop offset="1" stop-color="#b9c1d3"/></linearGradient>
+<linearGradient id="pgMush" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff7a6e"/><stop offset="1" stop-color="#d9433f"/></linearGradient>
+<linearGradient id="pgMushS" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe680"/><stop offset="1" stop-color="#f0a400"/></linearGradient>
+<linearGradient id="pgStem" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff4dc"/><stop offset="1" stop-color="#e8d2a6"/></linearGradient>
+<linearGradient id="pgEgg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffdf6"/><stop offset="1" stop-color="#ece0c8"/></linearGradient>
+</defs></svg>`;
+  function ensureDefs() { if (typeof document !== 'undefined' && document.body && !document.getElementById('petDefs')) document.body.insertAdjacentHTML('beforeend', DEFS); }
+  const shadow = (cx = 60, w = 34) => `<ellipse cx="${cx}" cy="108" rx="${w}" ry="5" fill="url(#pgShadow)"/>`;
+  const sparkle = (x, y, r = 4, c = '#fff6c8') => `<path d="M${x} ${y - r}L${x + r * .25} ${y - r * .25}L${x + r} ${y}L${x + r * .25} ${y + r * .25}L${x} ${y + r}L${x - r * .25} ${y + r * .25}L${x - r} ${y}L${x - r * .25} ${y - r * .25}z" fill="${c}"/>`;
+  /* 얼굴: 눈 하이라이트 두 개, 볼터치 그라데이션, 입 모양 — 기분 5가지(좋음·괜찮음·시무룩·아픔·잠) */
+  function face(cx, cy, s, m, ink = '#2a1d18') {
+    const ex = 9 * s, ey = cy, r = 4.6 * s;
+    const eye = x => m === 'sleep' ? `<path d="M${x - r} ${ey}q${r} ${r * .9} ${2 * r} 0" stroke="${ink}" stroke-width="${2 * s}" fill="none" stroke-linecap="round"/>`
+      : m === 'sick' ? `<path d="M${x - r} ${ey - .5 * s}q${r} ${-r * .6} ${2 * r} 0" stroke="${ink}" stroke-width="${2 * s}" fill="none" stroke-linecap="round"/><circle cx="${x}" cy="${ey + 1.2 * s}" r="${r * .45}" fill="${ink}"/>`
+      : `<ellipse cx="${x}" cy="${ey}" rx="${r * .85}" ry="${r * (m === 'happy' ? 1.1 : 1)}" fill="${ink}"/><circle cx="${x + r * .3}" cy="${ey - r * .4}" r="${r * .32}" fill="#fff"/><circle cx="${x - r * .3}" cy="${ey + r * .35}" r="${r * .15}" fill="#fff"/>`;
+    const brow = m === 'sad' ? `<path d="M${cx - ex - r} ${ey - r * 1.7}l${r * 1.6} ${-r * .7}M${cx + ex + r} ${ey - r * 1.7}l${-r * 1.6} ${-r * .7}" stroke="${ink}" stroke-width="${1.6 * s}" stroke-linecap="round"/>` : '';
+    const mouth = m === 'happy' ? `<path d="M${cx - 5 * s} ${cy + 7 * s}q${5 * s} ${7 * s} ${10 * s} 0z" fill="#c2424f"/><path d="M${cx - 2.6 * s} ${cy + 10.2 * s}q${2.6 * s} ${2.2 * s} ${5.2 * s} 0" fill="#ff8f9d"/>`
+      : m === 'ok' ? `<path d="M${cx - 4 * s} ${cy + 7.5 * s}q${2 * s} ${2.4 * s} ${4 * s} 0q${2 * s} ${2.4 * s} ${4 * s} 0" stroke="${ink}" stroke-width="${1.5 * s}" fill="none" stroke-linecap="round"/>`
+      : m === 'sad' ? `<path d="M${cx - 4 * s} ${cy + 10 * s}q${4 * s} ${-4 * s} ${8 * s} 0" stroke="${ink}" stroke-width="${1.6 * s}" fill="none" stroke-linecap="round"/><path d="M${cx + ex + 1 * s} ${ey + 4 * s}q${1.6 * s} ${3 * s} 0 ${4.4 * s}q${-1.6 * s} ${-1.4 * s} 0 ${-4.4 * s}z" fill="#8fd0ff"/>`
+      : m === 'sick' ? `<path d="M${cx - 4 * s} ${cy + 9 * s}q${1.3 * s} ${-1.5 * s} ${2.7 * s} 0t${2.7 * s} 0t${2.7 * s} 0" stroke="${ink}" stroke-width="${1.4 * s}" fill="none" stroke-linecap="round"/>`
+      : `<ellipse cx="${cx}" cy="${cy + 8 * s}" rx="${2 * s}" ry="${1.5 * s}" fill="${ink}"/>`;
+    const ch = m === 'sick' ? 'pgCheekB' : 'pgCheek';
+    const cheek = `<ellipse cx="${cx - ex - 5 * s}" cy="${cy + 5 * s}" rx="${5 * s}" ry="${3.2 * s}" fill="url(#${ch})"/><ellipse cx="${cx + ex + 5 * s}" cy="${cy + 5 * s}" rx="${5 * s}" ry="${3.2 * s}" fill="url(#${ch})"/>`;
+    const extra = m === 'sleep' ? `<text x="${cx + 18 * s}" y="${cy - 14 * s}" font-size="${9 * s}" fill="#cfe0ff" font-weight="700">z</text><text x="${cx + 24 * s}" y="${cy - 22 * s}" font-size="${6 * s}" fill="#cfe0ff" font-weight="700">z</text>`
+      : m === 'sick' ? `<path d="M${cx + 12 * s} ${cy - 15 * s}q${2 * s} ${3 * s} 0 ${5 * s}q${-2 * s} ${-2 * s} 0 ${-5 * s}z" fill="#9fdcff"/>` : '';
+    return brow + eye(cx - ex) + eye(cx + ex) + cheek + mouth + extra;
+  }
+  /* 소품: 머리 꼭대기(top)·얼굴 높이(fy)·크기(k)에 맞춰 */
+  function prop(k0, top, fy, k) {
+    if (k0 === 'crown') return `<g transform="translate(60 ${top + 2}) scale(${k})"><path d="M-12 0l3-12 6 7 3-10 3 10 6-7 3 12z" fill="#ffd23f" stroke="#c99400" stroke-width="1.4" stroke-linejoin="round"/><circle cx="0" cy="-3.5" r="2" fill="#ff6f9f"/><circle cx="-7" cy="-2.5" r="1.3" fill="#7fd3ff"/><circle cx="7" cy="-2.5" r="1.3" fill="#7fd3ff"/></g>`;
+    if (k0 === 'ribbon') return `<g transform="translate(${60 + 15 * k} ${top + 6}) scale(${k})"><path d="M0 0l-11-7v14zM0 0l11-7v14z" fill="#ff6fa8" stroke="#d94a86" stroke-width="1.2" stroke-linejoin="round"/><circle r="3.4" fill="#ff9fc7"/></g>`;
+    if (k0 === 'cap') return `<g transform="translate(60 ${top + 6}) scale(${k})"><path d="M-17 0q17-20 34 0z" fill="#5a8dee" stroke="#3f6fd0" stroke-width="1.4"/><path d="M14 -1h12" stroke="#3f6fd0" stroke-width="4" stroke-linecap="round"/><circle cx="0" cy="-12" r="3" fill="#ffd36e"/></g>`;
+    if (k0 === 'flower') return `<g transform="translate(${60 - 15 * k} ${top + 7}) scale(${k})">${[0, 72, 144, 216, 288].map(a => `<circle cx="${(5.5 * Math.cos(a * Math.PI / 180)).toFixed(1)}" cy="${(5.5 * Math.sin(a * Math.PI / 180)).toFixed(1)}" r="4" fill="#fff" stroke="#ffb3cf"/>`).join('')}<circle r="3.2" fill="#ffd36e"/></g>`;
+    if (k0 === 'glasses') return `<g fill="none" stroke="#2a1d18" stroke-width="${1.8 * k}"><circle cx="${60 - 9 * k}" cy="${fy}" r="${7 * k}"/><circle cx="${60 + 9 * k}" cy="${fy}" r="${7 * k}"/><path d="M${60 - 2 * k} ${fy}h${4 * k}"/></g>`;
+    return '';
+  }
+
+  /* ---------- 5종: draw(단계, 기분, 특별) → 120×120 안쪽, top·fy = 머리 꼭대기·얼굴 높이 ---------- */
+  const KS = st => st === 'baby' ? .8 : st === 'kid' ? .92 : 1;
+  const SP = {
+    cat: { t: '아기 고양이', cand: ['냥콩', '보리', '호두'], sp: '별빛 고양이', trait: '호기심 많고 낮잠을 좋아해요. 쓰다듬으면 꼬리를 살랑.',
+      egg: '<path d="M44 44q16-6 32 0M40 62q20-7 40 0M42 80q18-6 36 0" stroke="#f29a4a" stroke-width="4" fill="none" stroke-linecap="round" opacity=".8"/>',
+      notes: '아기 → 어린이: 귀가 쫑긋, 짧은 꼬리와 이마 줄무늬 · 어른: 몸이 길어지고 꼬리에 고리 무늬, 가슴에 하얀 털',
+      top: st => st === 'adult' ? 26 : st === 'kid' ? 32 : 37, fy: st => st === 'adult' ? 48 : 54,
+      draw(st, m, S) {
+        const k = KS(st), by = st === 'adult' ? 74 : 78, bw = (st === 'adult' ? 30 : 28) * k, bh = (st === 'adult' ? 30 : 27) * k, hy = st === 'adult' ? 48 : 54, G = S ? 'pgCatS' : 'pgCat', E = S ? '#5a4fc0' : '#b9682a', T = S ? '#7a6fe0' : '#d9803a';
+        const ear = dir => `<path d="M${60 + dir * 10 * k} ${hy - 14 * k}l${dir * 12 * k} ${-(st === 'baby' ? 8 : 16) * k}l${dir * 2 * k} ${18 * k}z" fill="url(#${G})" stroke="${E}" stroke-width="2.2" stroke-linejoin="round"/><path d="M${60 + dir * 13 * k} ${hy - 14 * k}l${dir * 7 * k} ${-(st === 'baby' ? 4 : 10) * k}l${dir * 1.5 * k} ${11 * k}z" fill="#ffb3c6"/>`;
+        const tx = 60 + bw * .8, tail = st === 'baby' ? '' : `<path d="M${tx} ${by + 8}q${st === 'adult' ? 26 : 16} -4 ${st === 'adult' ? 18 : 12} ${st === 'adult' ? -30 : -18}" stroke="${T}" stroke-width="${st === 'adult' ? 8 : 6}" fill="none" stroke-linecap="round"/>${st === 'adult' ? `<path d="M${tx + 17} ${by - 8}l6 -3M${tx + 19} ${by - 16}l6 -1" stroke="${S ? '#ffe08a' : '#a85a20'}" stroke-width="3" stroke-linecap="round"/>${S ? sparkle(tx + 18, by - 24, 5, '#ffe08a') : ''}` : ''}`;
+        const stripes = st === 'baby' ? `<path d="M56 38q4-3 8 0" stroke="${T}" stroke-width="2" fill="none" opacity=".5"/>` : `<path d="M54 ${hy - 20 * k}q6-4 12 0M51 ${hy - 15 * k}q9-5 18 0" stroke="${S ? '#ffe08a' : E}" stroke-width="2.4" fill="none" stroke-linecap="round"/>`;
+        const chest = st === 'adult' ? `<path d="M50 ${by + 2}q10 14 20 0q-4 10-10 12q-6-2-10-12z" fill="#fff6e6"/>` : '';
+        const stars = S && st === 'adult' ? sparkle(44, by - 6, 3, '#ffe08a') + sparkle(76, by + 8, 2.6, '#ffe08a') + sparkle(48, by + 14, 2.2, '#fff6c8') : '';
+        return `${shadow(60, bw)}${tail}<ellipse cx="60" cy="${by}" rx="${bw}" ry="${bh}" fill="url(#${G})" stroke="${E}" stroke-width="2.4"/>${chest}${stars}<ellipse cx="${60 - bw * .5}" cy="${by + bh - 3}" rx="${7 * k}" ry="${4.5 * k}" fill="#ffe2bf" stroke="${E}" stroke-width="1.8"/><ellipse cx="${60 + bw * .5}" cy="${by + bh - 3}" rx="${7 * k}" ry="${4.5 * k}" fill="#ffe2bf" stroke="${E}" stroke-width="1.8"/>`
+          + `${ear(-1)}${ear(1)}<ellipse cx="60" cy="${hy}" rx="${26 * k}" ry="${22 * k}" fill="url(#${G})" stroke="${E}" stroke-width="2.4"/>${stripes}<ellipse cx="60" cy="${hy + 9 * k}" rx="${12 * k}" ry="${8 * k}" fill="#fff1dd"/>${face(60, hy, k, m)}<path d="M38 ${hy + 6}h-10M38 ${hy + 9}l-9 3M82 ${hy + 6}h10M82 ${hy + 9}l9 3" stroke="${E}" stroke-width="1.2" stroke-linecap="round" opacity=".7"/>`;
+      } },
+    dino: { t: '꼬마 공룡', cand: ['꼬룡', '초롱', '뿌뿌'], sp: '하늘 꼬룡', trait: '씩씩하고 먹는 걸 제일 좋아해요. 신나면 꼬리로 바닥을 쿵쿵.',
+      egg: '<g fill="#6cc46a" opacity=".85"><circle cx="48" cy="50" r="6"/><circle cx="70" cy="44" r="4"/><circle cx="66" cy="70" r="7"/><circle cx="46" cy="78" r="4"/></g>',
+      notes: '아기: 알껍데기 모자 → 어린이: 등에 가시 3개, 통통한 꼬리 · 어른: 주황 가시 5개, 배 마디 무늬',
+      top: st => st === 'adult' ? 24 : st === 'kid' ? 32 : 36, fy: st => st === 'adult' ? 44 : 52,
+      draw(st, m, S) {
+        const k = KS(st), by = st === 'adult' ? 76 : 80, bw = 27 * k, bh = 26 * k, hy = st === 'adult' ? 46 : 54, G = S ? 'pgDinoW' : 'pgDino', E = S ? '#3d8fb8' : '#3a8a48', n = st === 'adult' ? 5 : 3, mid = (n - 1) / 2;
+        const spikes = st === 'baby' ? '' : Array.from({ length: n }, (_, i) => { const x = 60 + (i - mid) * 9, y = hy - 22 * k + Math.abs(i - mid) * 4; return `<path d="M${x - 5} ${y + 4}l5 -10l5 10z" fill="${st === 'adult' ? '#ff9f43' : '#ffd36e'}" stroke="#c96a1a" stroke-width="1.5" stroke-linejoin="round"/>`; }).join('');
+        const tail = st === 'baby' ? `<path d="M${60 + bw - 2} ${by + 6}q12 4 14 -6" stroke="${E}" stroke-width="7" fill="none" stroke-linecap="round"/>` : `<path d="M${60 + bw - 4} ${by + 4}q${st === 'adult' ? 30 : 20} 6 ${st === 'adult' ? 30 : 22} -14" stroke="url(#${G})" stroke-width="${st === 'adult' ? 13 : 10}" fill="none" stroke-linecap="round"/>`;
+        const belly = `<ellipse cx="60" cy="${by + 3}" rx="${16 * k}" ry="${18 * k}" fill="#f4f7c8"/>${st !== 'baby' ? `<path d="M48 ${by - 4}h24M47 ${by + 3}h26M48 ${by + 10}h24" stroke="#d8dc96" stroke-width="1.6"/>` : ''}`;
+        const shell = st === 'baby' ? `<path d="M42 ${hy - 14}l6-8 5 6 6-8 6 8 5-6 6 8q-4-10-17-11q-13 1-17 11z" fill="url(#pgEgg)" stroke="#cdbb95" stroke-width="1.5"/>` : '';
+        const wings = S && st === 'adult' ? `<path d="M34 ${by - 14}q-22-14-24 4q12-2 16 8z" fill="#e8f8ff" stroke="#6cc4e8" stroke-width="2"/><path d="M86 ${by - 14}q22-14 24 4q-12-2-16 8z" fill="#e8f8ff" stroke="#6cc4e8" stroke-width="2"/>${sparkle(18, 40, 4)}${sparkle(104, 36, 3)}` : '';
+        return `${shadow(62, bw + 4)}${wings}${tail}<ellipse cx="60" cy="${by}" rx="${bw}" ry="${bh}" fill="url(#${G})" stroke="${E}" stroke-width="2.4"/>${belly}<ellipse cx="${60 - bw * .55}" cy="${by + bh - 2}" rx="${7 * k}" ry="${4.5 * k}" fill="url(#${G})" stroke="${E}" stroke-width="2"/><ellipse cx="${60 + bw * .55}" cy="${by + bh - 2}" rx="${7 * k}" ry="${4.5 * k}" fill="url(#${G})" stroke="${E}" stroke-width="2"/>`
+          + `${spikes}<ellipse cx="60" cy="${hy}" rx="${25 * k}" ry="${21 * k}" fill="url(#${G})" stroke="${E}" stroke-width="2.4"/><circle cx="52" cy="${hy + 12 * k}" r="1.3" fill="${E}"/><circle cx="68" cy="${hy + 12 * k}" r="1.3" fill="${E}"/>${shell}${face(60, hy - 2, k, m)}`;
+      } },
+    bunny: { t: '구름 토끼', cand: ['몽글이', '솜이', '구르미'], sp: '무지개 토끼', trait: '느긋하고 다정해요. 기분이 좋으면 몸이 살짝 떠올라요.',
+      egg: '<g fill="#b9a8ff"><path d="M50 46l2 5 5 .6-4 3 1.4 5-4.4-2.8-4.4 2.8 1.4-5-4-3 5-.6z"/><path d="M70 66l1.6 4 4 .5-3 2.4 1 4-3.6-2.2-3.6 2.2 1-4-3-2.4 4-.5z"/><circle cx="66" cy="44" r="2.5"/><circle cx="48" cy="76" r="3"/></g>',
+      notes: '아기: 귀가 접히고 꼬리는 구름 한 송이 → 어린이: 귀가 쫑긋, 볼에 별 · 어른: 등에 구름 날개, 이마에 반짝 별',
+      top: st => st === 'adult' ? 25 : st === 'kid' ? 33 : 37, fy: st => st === 'adult' ? 45 : 54,
+      draw(st, m, S) {
+        const k = KS(st), by = st === 'adult' ? 72 : 78, hy = st === 'adult' ? 48 : 54, lift = st === 'adult' ? -3 : 0, G = S ? 'pgBunS' : 'pgBun';
+        const ear = dir => st === 'baby' ? `<path d="M${60 + dir * 10} ${hy - 16}q${dir * 18} -6 ${dir * 22} 8q${-dir * 8} 2 ${-dir * 14} -2z" fill="url(#${G})" stroke="#9f8fe0" stroke-width="2"/>`
+          : `<path d="M${60 + dir * 8} ${hy - 16}q${dir * 4} ${-(st === 'adult' ? 34 : 26)} ${dir * 14} ${-(st === 'adult' ? 30 : 22)}q${dir * 4} 12 ${-dir * 4} ${st === 'adult' ? 32 : 24}z" fill="url(#${G})" stroke="#9f8fe0" stroke-width="2"/><path d="M${60 + dir * 11} ${hy - 20}q${dir * 3} ${-(st === 'adult' ? 22 : 16)} ${dir * 8} ${-(st === 'adult' ? 20 : 14)}" stroke="${S && st === 'adult' ? 'url(#pgRain)' : '#ffc2d8'}" stroke-width="3.5" fill="none" stroke-linecap="round"/>`;
+        const cloud = (x, y, s, f = '#fff') => `<g transform="translate(${x} ${y}) scale(${s})" fill="${f}" stroke="#c8bdf5" stroke-width="1.6"><circle cx="-6" cy="0" r="6"/><circle cx="2" cy="-3" r="7"/><circle cx="9" cy="1" r="5"/></g>`;
+        const wings = st === 'adult' ? (S ? cloud(28, by - 10, 1.4, 'url(#pgRain)') + cloud(92, by - 10, 1.4, 'url(#pgRain)') + sparkle(16, 40, 3) + sparkle(104, 44, 3) : cloud(28, by - 10, 1.4) + cloud(92, by - 10, 1.4)) : '';
+        const star = st === 'baby' ? '' : `<path d="M${60 + 20 * k} ${hy + 4}l1.2 2.6 2.8.3-2.1 1.9.6 2.8-2.5-1.4-2.5 1.4.6-2.8-2.1-1.9 2.8-.3z" fill="#ffd36e"/>`;
+        const fstar = st === 'adult' ? sparkle(60, hy - 20, 5, '#ffe08a') : '';
+        return `${shadow(60, 26)}<g transform="translate(0 ${lift})">${wings}${cloud(60 + 26 * k, by + 12, st === 'baby' ? .9 : 1.2)}<ellipse cx="60" cy="${by}" rx="${26 * k}" ry="${25 * k}" fill="url(#${G})" stroke="#9f8fe0" stroke-width="2.4"/><ellipse cx="${60 - 13 * k}" cy="${by + 22 * k}" rx="${7 * k}" ry="${4 * k}" fill="#fff" stroke="#9f8fe0" stroke-width="1.8"/><ellipse cx="${60 + 13 * k}" cy="${by + 22 * k}" rx="${7 * k}" ry="${4 * k}" fill="#fff" stroke="#9f8fe0" stroke-width="1.8"/>`
+          + `${ear(-1)}${ear(1)}<ellipse cx="60" cy="${hy}" rx="${25 * k}" ry="${21 * k}" fill="url(#${G})" stroke="#9f8fe0" stroke-width="2.4"/>${star}${fstar}${face(60, hy, k, m, '#3a2f5c')}</g>`;
+      } },
+    peng: { t: '꼬마 펭귄', cand: ['펭글', '도담', '콩콩'], sp: '오로라 펭귄', trait: '부지런하고 씻는 걸 좋아해요. 박수 치듯 날개를 파닥.',
+      egg: '<path d="M38 58q11-8 22 0t22 0" stroke="#4c5f96" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M42 72q9-5 18 0t18 0" stroke="#7fa0d8" stroke-width="3" fill="none" stroke-linecap="round"/>',
+      notes: '아기: 회색 솜털 → 어린이: 남색 몸에 하얀 얼굴 · 어른: 노란 눈썹 깃과 빨간 목도리',
+      top: st => st === 'adult' ? 25 : st === 'kid' ? 31 : 35, fy: st => st === 'adult' ? 46 : 52,
+      draw(st, m, S) {
+        const k = KS(st), by = st === 'adult' ? 74 : 78, hy = st === 'adult' ? 46 : 52, baby = st === 'baby';
+        const B = baby ? '#b9c1d3' : S && st === 'adult' ? 'url(#pgPenS)' : 'url(#pgPen)', E = baby ? '#7d879c' : S && st === 'adult' ? '#3a3f9a' : '#1a2340';
+        const fluff = baby ? `<path d="M42 ${hy - 18}q4-8 8 0q4-8 8 0q4-8 8 0q4-8 8 0" stroke="#7d879c" stroke-width="2" fill="none"/>` : '';
+        const crest = st === 'adult' ? `<path d="M44 ${hy - 10}q-8-4-10-12M76 ${hy - 10}q8-4 10-12" stroke="#ffd23f" stroke-width="3.5" fill="none" stroke-linecap="round"/>` : '';
+        const scarf = st === 'adult' ? `<path d="M38 ${hy + 16}q22 10 44 0v6q-22 10-44 0z" fill="${S ? 'url(#pgRain)' : '#e8484d'}"/><path d="M72 ${hy + 22}l6 16-8 2-3-14z" fill="${S ? '#8f7bff' : '#c93a3f'}"/>${S ? sparkle(20, 34, 4, '#b6fff0') + sparkle(100, 30, 3, '#d6c8ff') + sparkle(102, 72, 3, '#b6fff0') : ''}` : '';
+        return `${shadow(60, 26)}<ellipse cx="${60 - 26 * k}" cy="${by - 2}" rx="${7 * k}" ry="${16 * k}" fill="${B}" stroke="${E}" stroke-width="2" transform="rotate(18 ${60 - 26 * k} ${by - 2})"/><ellipse cx="${60 + 26 * k}" cy="${by - 2}" rx="${7 * k}" ry="${16 * k}" fill="${B}" stroke="${E}" stroke-width="2" transform="rotate(-18 ${60 + 26 * k} ${by - 2})"/>`
+          + `<ellipse cx="60" cy="${by}" rx="${26 * k}" ry="${27 * k}" fill="${B}" stroke="${E}" stroke-width="2.4"/><ellipse cx="60" cy="${by + 4}" rx="${17 * k}" ry="${20 * k}" fill="url(#pgPenB)"/><path d="M${60 - 12 * k} ${by + 25 * k}l-6 5h12zM${60 + 12 * k} ${by + 25 * k}l6 5h-12z" fill="#ff9f43" stroke="#c96a1a" stroke-width="1.4" stroke-linejoin="round"/>`
+          + `<ellipse cx="60" cy="${hy}" rx="${24 * k}" ry="${21 * k}" fill="${B}" stroke="${E}" stroke-width="2.4"/>${fluff}<ellipse cx="60" cy="${hy + 3}" rx="${17 * k}" ry="${14 * k}" fill="#f4f6fb"/>${crest}${face(60, hy, k * .95, m)}<path d="M${60 - 4 * k} ${hy + 5}h${8 * k}l${-4 * k} ${5 * k}z" fill="#ff9f43"/>${scarf}`;
+      } },
+    mush: { t: '버섯 친구', cand: ['버섯콩', '송이', '동동'], sp: '반짝 버섯', trait: '조용하지만 비 오는 날엔 신나요. 깨끗한 곳을 좋아해요.',
+      egg: '<g fill="#e5534b"><circle cx="50" cy="52" r="5"/><circle cx="68" cy="58" r="4"/><circle cx="56" cy="74" r="6"/><circle cx="72" cy="80" r="3"/></g>',
+      notes: '아기: 작은 빨간 모자 → 어린이: 작은 팔, 또렷한 점무늬 · 어른: 모자 아래 주름, 머리에 새싹 잎',
+      top: st => st === 'adult' ? 28 : st === 'kid' ? 36 : 41, fy: st => st === 'adult' ? 83 : 85,
+      draw(st, m, S) {
+        const k = KS(st), by = st === 'adult' ? 82 : 84, hy = by + 1;
+        const capR = st === 'adult' ? 40 : st === 'kid' ? 34 : 30, capY = by - 14, CG = S && st === 'adult' ? 'pgMushS' : 'pgMush', CE = S && st === 'adult' ? '#c98a00' : '#a8302c';
+        const dots = `<g fill="#fff8ef" stroke="#e8c9b0" stroke-width=".8"><circle cx="${60 - capR * .45}" cy="${capY - 8}" r="${5 * k}"/><circle cx="${60 + capR * .1}" cy="${capY - 14}" r="${6 * k}"/><circle cx="${60 + capR * .55}" cy="${capY - 5}" r="${4 * k}"/>${st !== 'baby' ? `<circle cx="${60 - capR * .1}" cy="${capY - 2}" r="${3 * k}"/>` : ''}</g>`;
+        const gills = st === 'adult' ? `<path d="M${60 - capR + 6} ${capY + 5}q${capR - 6} 8 ${2 * capR - 12} 0" stroke="#e8c9b0" stroke-width="4" fill="none"/>` : '';      /* 모자 가장자리는 이마에 걸침(12-01 e), 주름은 그 아래로 살짝 */
+        const arms = st === 'baby' ? '' : `<path d="M${60 - 20 * k} ${by + 2}q-10 2-12 10M${60 + 20 * k} ${by + 2}q10 2 12 10" stroke="#c9a888" stroke-width="5" fill="none" stroke-linecap="round"/>`;
+        const sprout = st === 'adult' ? `<g transform="translate(22 6)"><path d="M60 ${capY - capR * .55}q0-10 0-12" stroke="#4fae5c" stroke-width="2.4"/><path d="M60 ${capY - capR * .55 - 10}q-10-6-12 2q8 3 12-2zM60 ${capY - capR * .55 - 12}q10-7 13 1q-9 4-13-1z" fill="${S ? '#ffe680' : '#7cd36a'}" stroke="${S ? '#c98a00' : '#3a8a48'}" stroke-width="1"/></g>` : '';
+        const glow = S && st === 'adult' ? sparkle(18, 30, 5) + sparkle(102, 26, 4) + sparkle(106, 70, 3) + sparkle(14, 74, 3) : '';
+        return `${shadow(60, 26)}${glow}${arms}<path d="M${60 - 22 * k} ${by - 6}q-2 ${26 * k} ${22 * k} ${26 * k}q${24 * k} 0 ${22 * k} ${-26 * k}z" fill="url(#pgStem)" stroke="#c9a888" stroke-width="2.4"/><ellipse cx="${60 - 9 * k}" cy="${by + 20 * k}" rx="${6 * k}" ry="${3.5 * k}" fill="#e8d2a6" stroke="#c9a888" stroke-width="1.6"/><ellipse cx="${60 + 9 * k}" cy="${by + 20 * k}" rx="${6 * k}" ry="${3.5 * k}" fill="#e8d2a6" stroke="#c9a888" stroke-width="1.6"/>`
+          + `<path d="M${60 - capR} ${capY + 4}q0 ${-capR * 1.05} ${capR} ${-capR * 1.05}q${capR} 0 ${capR} ${capR * 1.05}q${-capR} 8 ${-2 * capR} 0z" fill="url(#${CG})" stroke="${CE}" stroke-width="2.4"/>${dots}${sprout}${gills}${face(60, hy, k * .9, m, '#4a2f20')}`;      /* 얼굴은 모자 다음 — 잠 z·땀방울·눈썹이 모자에 안 가림 */
+      } },
+  };
+  const SP_KEYS = Object.keys(SP);
+  function eggArt(sp, phase) {                                          // 0 알 · 1 금 가는 알 · 2 깨어나는 순간
+    const S0 = SP[sp] || SP.cat;
+    const crack = phase >= 1 ? '<path d="M38 60l8-5 6 6 7-7 7 6 6-5 9 5" stroke="#8a6d3b" stroke-width="2.2" fill="none" stroke-linejoin="round"/>' : '';
+    if (phase < 2) return `${shadow(60, 26)}<g class="${phase === 1 ? 'pet-wob' : ''}"><ellipse cx="60" cy="64" rx="30" ry="38" fill="url(#pgEgg)" stroke="#cdbb95" stroke-width="2.4"/>${S0.egg}<ellipse cx="48" cy="44" rx="6" ry="10" fill="#fff" opacity=".6"/>${crack}</g>${phase === 1 ? sparkle(96, 34, 4) + sparkle(24, 52, 3) : ''}`;
+    return `${shadow(60, 28)}<circle cx="60" cy="62" r="44" fill="url(#pgGlow)"/><g transform="translate(0 8) scale(1 .95)">${S0.draw('baby', 'happy')}</g><path d="M30 86q4-12 10-6l6-8 6 7 7-7 7 7 6-8 6 8q6-6 10 6v18H30z" fill="url(#pgEgg)" stroke="#cdbb95" stroke-width="2.2"/><g transform="translate(78 18) rotate(24)"><path d="M-18 16q4-22 18-22t18 22l-6-6-6 6-6-6-6 6-6-6z" fill="url(#pgEgg)" stroke="#cdbb95" stroke-width="2"/></g>${sparkle(20, 30, 5)}${sparkle(100, 60, 4)}${sparkle(30, 70, 3)}`;
+  }
+
+  /* ---------- 상태 ---------- */
+  function fresh(now) { return { v: 1, sp: '', made: now, last: now, hatched: 0, name: '', stage: 'egg', full: 80, joy: 80, clean: 90, energy: 80, weight: 5, poop: 0, poopAcc: 0, starve: 0, sick: false, asleep: false, snackDay: '', snacks: 0, days: {}, hat: 'none', room: 'room', kidAt: '' }; }
+  function load(raw, now) { if (!raw || raw.v !== 1) return fresh(now); const st = { ...fresh(now), ...raw, days: { ...(raw.days || {}) } }; if (!raw.sp) st.sp = ''; return st; }
   const careDays = st => Object.values(st.days || {}).filter(n => n >= 2).length;
+  const kidCare = st => st.kidAt ? Object.entries(st.days || {}).filter(([d, n]) => n >= 2 && d >= st.kidAt).length : 0;      /* 어린이가 된 날부터 잘 돌본 날 */
   const baseW = st => (STAGES[stageIdx(st.stage)] || STAGES[1]).base || 5;
   const fat = st => st.stage !== 'egg' && st.weight > baseW(st) * 1.5;
+  const isOld = st => !st.sp && (st.stage !== 'egg' || !!st.name || !!st.hatched);      /* 종 고르기 전에 키우던 아이 */
+  const spName = st => { const s = SP[st.sp]; return s ? (st.stage === 'adult' && st.special ? s.sp : s.t) : ''; };
   function unlocked(list, st) { const si = stageIdx(st.stage), cd = careDays(st); return list.filter(x => (!x.need || si >= stageIdx(x.need)) && (!x.days || cd >= x.days)); }
   function mood(st) {
     if (st.stage === 'egg') return 'egg';
@@ -1836,13 +1979,17 @@ const PET = (() => {
     return st.joy >= 60 && st.full >= 50 ? 'happy' : 'ok';
   }
   const MOOD_T = { egg: '알 속에서 자라는 중', sleep: '쿨쿨 자는 중', sick: '조금 아파요', sad: '시무룩해요', happy: '기분 좋아요', ok: '괜찮아요' };
-  function grow(st) {                                               // 깨어난 뒤 지난 시간으로 단계
+  function grow(st) {                                                   // 깨어난 뒤 지난 시간으로 단계(어린이 2일 · 어른 7일)
     if (st.stage === 'egg' || !st.hatched) return;
     const age = st.last - st.hatched; let k = 'baby';
     for (const s of STAGES) if (s.at != null && age >= s.at) k = s.k;
-    if (stageIdx(k) > stageIdx(st.stage)) { st.stage = k; st.grewTo = k; st.weight = Math.max(st.weight, baseW(st)); }      /* 자라면 몸무게도 그 단계 기본으로 */
+    if (stageIdx(k) > stageIdx(st.stage)) {
+      if (stageIdx(k) >= stageIdx('kid') && !st.kidAt) st.kidAt = ymd(st.hatched + STAGES[stageIdx('kid')].at);
+      if (k === 'adult') st.special = kidCare(st) >= SPECIAL_DAYS;    /* 두 갈래: 어린이 때 잘 돌본 날 4일 이상이면 특별한 어른 */
+      st.grewFrom = st.stage; st.stage = k; st.grewTo = k; st.weight = Math.max(st.weight, baseW(st));
+    }
   }
-  function step(st, ms) {                                           // ms 동안 흐른 만큼(최대 10분 조각)
+  function step(st, ms) {                                               // ms 동안 흐른 만큼(최대 10분 조각)
     const h = ms / H;
     if (st.stage === 'egg') return;
     const sl = st.asleep;
@@ -1854,23 +2001,33 @@ const PET = (() => {
     const b = baseW(st); if (st.weight > b) st.weight = Math.max(b, st.weight - RATE.weightBack * h);
     st.starve = st.full <= 0 ? st.starve + ms : 0;
     if (!st.sick && (st.clean < 15 || st.starve >= 6 * H)) st.sick = true;
-    if (sl && st.energy >= 100) st.asleep = false;                  // 다 자면 저절로 깸
+    if (sl && st.energy >= 100) st.asleep = false;                      // 다 자면 저절로 깸
   }
   function heal(st) { if (st.sick && st.clean >= 50 && st.full >= 40) { st.sick = false; return true; } return false; }
-  function catchUp(st, now) {                                       // 마지막 시각부터 지금까지 한 번에
+  function catchUp(st, now) {                                           // 마지막 시각부터 지금까지 한 번에
+    if (!st.sp) { if (!isOld(st)) st.made = now; st.last = now; return st; }      /* 종을 고르기 전엔 시간이 안 흐름 */
     if (st.stage === 'egg') { if (now - st.made >= HATCH_MS) { st.stage = 'baby'; st.hatched = st.made + HATCH_MS; st.last = st.hatched; st.needName = !st.name; } else { st.last = now; return st; } }
     let from = Math.max(st.last, now - MAX_CATCH);
     while (from < now) { const d = Math.min(STEP, now - from); st.last = from + d; step(st, d); grow(st); from += d; }
     st.last = now; heal(st); return st;
   }
   function care(st, now) { const d = ymd(now); st.days[d] = (st.days[d] || 0) + 1; const ks = Object.keys(st.days).sort(); for (const k of ks.slice(0, Math.max(0, ks.length - 30))) delete st.days[k]; }
-  function act(st, v, now, val) {                                   // 돌보기 — 바뀌었으면 true(앱이 저장)
-    note = ''; delete st.grewTo; decoOpen = ['hat', 'room', 'nameEdit', 'name', 'nameCancel'].includes(v);      /* 꾸미기 고르는 동안 접힘 열어 둠 */      /* '자랐어요' 알림은 다음에 무엇이든 누르면 지움 */
+  function act(st, v, now, val) {                                       // 돌보기 — 바뀌었으면 true(앱이 저장)
+    note = ''; delete st.grewTo; delete st.grewFrom; decoOpen = ['hat', 'room', 'nameEdit', 'name', 'nameCancel', 'nameFill'].includes(v);      /* '자랐어요' 알림은 다음에 누르면 지움, 꾸미기 고르는 동안 접힘 열어 둠 */
+    if (v === 'pick') {                                                 // 종 고르기(새 알이면 지금부터 3분, 예전 아이면 이름·단계·수치·꾸미기 그대로)
+      if (!SP[val] || st.sp) return false;
+      const old = isOld(st); st.sp = val;
+      if (!old) { st.made = now; st.last = now; note = `${SP[val].t} 알을 골랐어요. 3분 뒤 깨어나요`; return true; }
+      if (st.stage !== 'baby' && st.stage !== 'egg' && !st.kidAt) st.kidAt = ymd((st.hatched || now) + STAGES[stageIdx('kid')].at);
+      if (st.stage === 'adult' && st.special == null) st.special = careDays(st) >= SPECIAL_DAYS;
+      st.last = now; note = `${iga(st.name || '아이')} ${ro(SP[val].t)} 정해졌어요`; return true;
+    }
     if (v === 'name') { const n = String(val || '').replace(/\s+/g, ' ').trim().slice(0, 10); if (!n) { note = '이름을 적어 주세요'; return false; } st.name = n; st.needName = false; note = `이름을 '${n}'${ro(n).slice(n.length)} 정했어요`; return true; }
     if (v === 'nameEdit') { st.needName = true; return false; }
     if (v === 'nameCancel') { st.needName = !st.name; return false; }
+    if (v === 'nameFill') return false;                                 // 이름 후보 — 앱이 칸에 채움
     if (v === 'hat' || v === 'room') { const L = v === 'hat' ? HATS : ROOMS; if (!unlocked(L, st).some(x => x.k === val)) return false; st[v] = val; note = '꾸미기를 바꿨어요'; return true; }
-    if (st.stage === 'egg') return false;
+    if (st.stage === 'egg' || !st.sp) return false;
     if (v === 'light') { st.asleep = !st.asleep; if (st.asleep) play = null; note = st.asleep ? '불을 껐어요. 쿨쿨…' : '불을 켰어요'; care(st, now); return true; }
     if (st.asleep) { note = '자는 중이에요. 불을 켜면 깨요'; return false; }
     const nm = st.name || '아이';
@@ -1894,7 +2051,7 @@ const PET = (() => {
     care(st, now); if (heal(st)) note += ' · 다 나았어요!'; return true;
   }
 
-  /* ---- 그림: 직접 그린 동글이(SVG). 단계·기분·살·모자·방 ---- */
+  /* ---------- 방 + 몸 ---------- */
   const ROOM_SVG = {
     room: '<rect width="240" height="200" fill="#fdf1e3"/><rect y="150" width="240" height="50" fill="#e8c9a0"/><rect x="24" y="30" width="54" height="44" rx="4" fill="#cfe8f7" stroke="#b78b5b" stroke-width="4"/><path d="M51 30v44M24 52h54" stroke="#b78b5b" stroke-width="3"/>',
     sky: '<rect width="240" height="200" fill="#bfe3ff"/><g fill="#fff"><ellipse cx="56" cy="44" rx="26" ry="12"/><ellipse cx="74" cy="38" rx="16" ry="11"/><ellipse cx="178" cy="62" rx="22" ry="10"/></g><rect y="160" width="240" height="40" fill="#bde7a8"/>',
@@ -1902,59 +2059,62 @@ const PET = (() => {
     night: '<rect width="240" height="200" fill="#26315c"/><g fill="#ffe9a8"><circle cx="40" cy="36" r="2"/><circle cx="90" cy="20" r="1.6"/><circle cx="150" cy="44" r="2.2"/><circle cx="208" cy="26" r="1.8"/><circle cx="196" cy="70" r="1.5"/></g><circle cx="190" cy="40" r="14" fill="#fff4c4"/><circle cx="196" cy="36" r="12" fill="#26315c"/><rect y="160" width="240" height="40" fill="#3b4a7a"/>',
     sea: '<rect width="240" height="200" fill="#c6efff"/><rect y="120" width="240" height="80" fill="#5cc3e6"/><path d="M0 128q15-8 30 0t30 0 30 0 30 0 30 0 30 0 30 0 30 0" fill="none" stroke="#fff" stroke-width="3"/><rect y="168" width="240" height="32" fill="#f3dcab"/>',
   };
-  const BODY = { baby: { c: '#ffd36e', d: '#e9b13e' }, kid: { c: '#ffb38a', d: '#e98d5f' }, adult: { c: '#9fd8c9', d: '#5fb39d' } };
-  function face(m, cx, cy) {
-    const eye = m === 'sleep' ? `<path d="M${cx - 16} ${cy}q6 5 12 0M${cx + 4} ${cy}q6 5 12 0" stroke="#3a2b25" stroke-width="3" fill="none" stroke-linecap="round"/>`
-      : m === 'sad' || m === 'sick' ? `<circle cx="${cx - 10}" cy="${cy + 2}" r="4" fill="#3a2b25"/><circle cx="${cx + 10}" cy="${cy + 2}" r="4" fill="#3a2b25"/><path d="M${cx - 17} ${cy - 6}l8 -4M${cx + 17} ${cy - 6}l-8 -4" stroke="#3a2b25" stroke-width="2.5" stroke-linecap="round"/>`
-      : `<circle cx="${cx - 10}" cy="${cy}" r="5" fill="#3a2b25"/><circle cx="${cx + 10}" cy="${cy}" r="5" fill="#3a2b25"/><circle cx="${cx - 8}" cy="${cy - 2}" r="1.6" fill="#fff"/><circle cx="${cx + 12}" cy="${cy - 2}" r="1.6" fill="#fff"/>`;
-    const mouth = m === 'happy' ? `<path d="M${cx - 8} ${cy + 12}q8 9 16 0" stroke="#3a2b25" stroke-width="3" fill="#e86a6a" stroke-linecap="round"/>`
-      : m === 'sad' || m === 'sick' ? `<path d="M${cx - 7} ${cy + 17}q7-6 14 0" stroke="#3a2b25" stroke-width="3" fill="none" stroke-linecap="round"/>`
-      : m === 'sleep' ? `<circle cx="${cx}" cy="${cy + 13}" r="3" fill="#3a2b25"/>` : `<path d="M${cx - 6} ${cy + 13}h12" stroke="#3a2b25" stroke-width="3" stroke-linecap="round"/>`;
-    const cheek = m === 'sick' ? '#9ec6ff' : '#ff9a9a';
-    return eye + mouth + `<ellipse cx="${cx - 20}" cy="${cy + 9}" rx="5" ry="3" fill="${cheek}" opacity=".7"/><ellipse cx="${cx + 20}" cy="${cy + 9}" rx="5" ry="3" fill="${cheek}" opacity=".7"/>`;
+  function bodyArt(st, stage, m) {                                      // 120×120 몸 + 소품 + 통통
+    const S0 = SP[st.sp] || SP.cat, k = KS(stage), sp = stage === 'adult' && !!st.special;
+    let a = S0.draw(stage, m, sp) + prop(st.hat, S0.top(stage), S0.fy(stage), k);
+    if (fat(st) && stage === st.stage) a = `<g transform="translate(60 0) scale(1.18 1) translate(-60 0)">${a}</g>`;
+    return a;
   }
-  function hat(k, cx, top) {
-    if (k === 'ribbon') return `<g transform="translate(${cx + 14} ${top + 4})"><path d="M0 0l-14-8v16zM0 0l14-8v16z" fill="#ff6fa8"/><circle r="4" fill="#ff9fc7"/></g>`;
-    if (k === 'cap') return `<path d="M${cx - 22} ${top + 6}q22-26 44 0z" fill="#5a8dee"/><rect x="${cx - 4}" y="${top - 14}" width="8" height="8" rx="4" fill="#ffd36e"/><path d="M${cx + 20} ${top + 6}h16" stroke="#3f6fd0" stroke-width="5" stroke-linecap="round"/>`;
-    if (k === 'flower') return `<g transform="translate(${cx - 18} ${top + 6})">${[0, 72, 144, 216, 288].map(a => `<circle cx="${7 * Math.cos(a * Math.PI / 180)}" cy="${7 * Math.sin(a * Math.PI / 180)}" r="5" fill="#ffffff" stroke="#ffb3cf"/>`).join('')}<circle r="4" fill="#ffd36e"/></g>`;
-    if (k === 'crown') return `<path d="M${cx - 18} ${top + 4}l4-18 8 10 6-14 6 14 8-10 4 18z" fill="#ffd23f" stroke="#e0a800" stroke-width="2"/>`;
-    return '';
+  function scene(st, inner) {                                           // 방 240×200 안에 120 그림을 1.25배로
+    const room = ROOM_SVG[st.room] || ROOM_SVG.room, dark = st.asleep ? '<rect width="240" height="200" fill="#0b1026" opacity=".55"/>' : '';
+    const poop = st.stage === 'egg' ? '' : Array.from({ length: st.poop }, (_, i) => `<g transform="translate(${30 + i * 24} 182)"><ellipse rx="9" ry="5" fill="#8a5a35"/><ellipse cy="-5" rx="6" ry="4" fill="#9b6a43"/><ellipse cy="-9" rx="3" ry="3" fill="#a87650"/></g>`).join('');
+    return `${room}<g transform="translate(45 46) scale(1.25)">${inner}</g>${poop}${dark}`;
   }
-  function glasses(cx, cy) { return `<g fill="none" stroke="#3a2b25" stroke-width="2.5"><circle cx="${cx - 10}" cy="${cy}" r="9"/><circle cx="${cx + 10}" cy="${cy}" r="9"/><path d="M${cx - 1} ${cy}h2"/></g>`; }
-  function svg(st) {
-    const m = mood(st), room = ROOM_SVG[st.room] || ROOM_SVG.room, dark = st.asleep ? '<rect width="240" height="200" fill="#0b1026" opacity=".55"/>' : '';
-    const poop = Array.from({ length: st.stage === 'egg' ? 0 : st.poop }, (_, i) => `<g transform="translate(${36 + i * 26} 170)"><ellipse cx="0" cy="0" rx="9" ry="5" fill="#8a5a35"/><ellipse cx="0" cy="-5" rx="6" ry="4" fill="#9b6a43"/><ellipse cx="0" cy="-9" rx="3" ry="3" fill="#a87650"/></g>`).join('');
-    let pet;
-    if (st.stage === 'egg') pet = `<g class="pet-wob"><ellipse cx="120" cy="120" rx="34" ry="44" fill="#fffaf0" stroke="#e7d5b5" stroke-width="3"/><circle cx="106" cy="104" r="6" fill="#ffd36e"/><circle cx="132" cy="128" r="8" fill="#9fd8c9"/><circle cx="114" cy="146" r="5" fill="#ffb38a"/></g>`;
-    else {
-      const B = BODY[st.stage] || BODY.baby, sz = st.stage === 'baby' ? 34 : st.stage === 'kid' ? 42 : 50, wide = fat(st) ? 1.25 : 1, cy = 160 - sz, cx = 120;
-      const ears = st.stage === 'baby' ? '' : `<ellipse cx="${cx - sz * 0.6}" cy="${cy - sz * 0.75}" rx="${sz * 0.22}" ry="${sz * 0.32}" fill="${B.c}" stroke="${B.d}" stroke-width="3"/><ellipse cx="${cx + sz * 0.6}" cy="${cy - sz * 0.75}" rx="${sz * 0.22}" ry="${sz * 0.32}" fill="${B.c}" stroke="${B.d}" stroke-width="3"/>`;
-      const tail = st.stage === 'adult' ? `<path d="M${cx + sz * wide * 0.9} ${cy + 10}q26-6 18-30" stroke="${B.d}" stroke-width="6" fill="none" stroke-linecap="round"/>` : '';
-      const feet = st.stage === 'baby' ? '' : `<ellipse cx="${cx - sz * 0.45}" cy="${cy + sz * 0.95}" rx="${sz * 0.25}" ry="${sz * 0.12}" fill="${B.d}"/><ellipse cx="${cx + sz * 0.45}" cy="${cy + sz * 0.95}" rx="${sz * 0.25}" ry="${sz * 0.12}" fill="${B.d}"/>`;
-      const zz = m === 'sleep' ? `<text x="${cx + sz}" y="${cy - sz}" font-size="20" fill="#fff" font-weight="700">z z</text>` : '';
-      const sick = m === 'sick' ? `<path d="M${cx + sz * 0.3} ${cy - sz * 0.55}l14 8" stroke="#fff" stroke-width="6" stroke-linecap="round"/><path d="M${cx + sz * 0.3} ${cy - sz * 0.55}l14 8" stroke="#f3a0a0" stroke-width="2" stroke-dasharray="3 3"/>` : '';
-      pet = `<g class="${m === 'happy' ? 'pet-hop' : ''}">${tail}${ears}${feet}<ellipse cx="${cx}" cy="${cy}" rx="${sz * wide}" ry="${sz}" fill="${B.c}" stroke="${B.d}" stroke-width="3"/>${face(m, cx, cy - 4)}${st.hat === 'glasses' ? glasses(cx, cy - 4) : ''}${hat(st.hat, cx, cy - sz)}${sick}${zz}</g>`;
-    }
-    return `<svg class="pet-svg" viewBox="0 0 240 200" role="img" aria-label="${esc(describe(st))}" focusable="false">${room}${poop}${pet}${dark}</svg>`;
+  function svg(st, now) {
+    const m = mood(st), left = st.stage === 'egg' ? HATCH_MS - (now - st.made) : 0;
+    const inner = st.stage === 'egg' ? eggArt(st.sp, left <= 60e3 ? 1 : 0) : st.needName && !st.name ? eggArt(st.sp, 2) : bodyArt(st, st.stage, m);
+    return `<svg class="pet-svg" viewBox="0 0 240 200" role="img" aria-label="${esc(describe(st, now))}" focusable="false">${scene(st, inner)}</svg>`;
   }
-  function describe(st) {
-    if (st.stage === 'egg') return '알이 흔들흔들, 곧 깨어나요';
-    const s = STAGES[stageIdx(st.stage)].t, bits = [`${st.name || '이름 없는 아이'}, ${s}`, MOOD_T[mood(st)]];
+  function growAnim(st) {                                               // 자라는 순간: 빛 → 하얀 실루엣 → 새 모습(한 번만, 움직임 줄이기면 바로 끝)
+    const key = st.sp + st.grewTo + st.hatched; if (!st.grewTo || !st.grewFrom) return '';
+    if (grewShown.key !== key) grewShown = { key, at: Date.now() };
+    const gone = Date.now() - grewShown.at; if (gone >= 1800) return '';      /* 그사이 다시 그려도(jy 는 열 때 두 번 그림) 지난 만큼 이어서 재생 */
+    const dl = ` style="animation-delay:-${gone}ms"`;
+    const A = `<svg class="pet-svg pa" viewBox="0 0 240 200" aria-hidden="true"${dl}>${scene(st, bodyArt(st, st.grewFrom, 'happy'))}</svg>`;
+    const G = `<svg class="pet-svg pg" viewBox="0 0 240 200" aria-hidden="true"${dl}><circle cx="120" cy="118" r="90" fill="url(#pgGlow)"/></svg>`;
+    return `<div class="pet-anim">${A}${G}</div>`;
+  }
+  function describe(st, now) {
+    if (!st.sp && !isOld(st)) return '어떤 친구를 키울지 골라요';
+    if (st.stage === 'egg') return `${(SP[st.sp] || {}).t || ''} 알이 흔들흔들, ${HATCH_MS - ((now || Date.now()) - st.made) <= 60e3 ? '금이 가요' : '곧 깨어나요'}`;
+    const s = STAGES[stageIdx(st.stage)].t, bits = [`${st.name || '이름 없는 아이'}, ${spName(st)} ${s}`, MOOD_T[mood(st)]];
     if (st.poop) bits.push(`똥 ${st.poop}개`); if (fat(st)) bits.push('통통해요');
     const h = HATS.find(x => x.k === st.hat); if (h && h.k !== 'none') bits.push(h.t + ' 씀');
     return bits.join(', ');
   }
-  function summary(st) { return st.stage === 'egg' ? '알이 깨어나기를 기다려요' : `${st.name || '이름 없음'} · ${STAGES[stageIdx(st.stage)].t} · ${MOOD_T[mood(st)]}`; }
+  function summary(st) { return !st.sp ? (isOld(st) ? `${st.name || '이름 없음'} · 어떤 친구였는지 골라 주세요` : '어떤 친구를 키울지 골라요') : st.stage === 'egg' ? `${SP[st.sp].t} 알이 깨어나기를 기다려요` : `${st.name || '이름 없음'} · ${spName(st)} · ${STAGES[stageIdx(st.stage)].t} · ${MOOD_T[mood(st)]}`; }
 
-  /* ---- 화면 ---- */
+  /* ---------- 화면 ---------- */
+  function picker(st) {
+    const old = isOld(st);
+    return `<div class="pet-pick" role="group" aria-label="${old ? '어떤 친구였는지 고르기' : '키울 친구 고르기'}">
+      <p style="margin:0"><b>${old ? `${esc(st.name || '우리 아이')}${bat(st.name || '우리 아이') ? '은' : '는'} 어떤 친구였는지 골라 주세요` : '어떤 친구를 키울까요?'}</b></p>
+      <p class="small muted" style="margin:0">${old ? '이름·단계·꾸미기는 그대로예요. 고르면 그 모습으로 보여요.' : '알을 하나 고르면 3분 뒤 깨어나요.'}</p>
+      <div class="pet-cards">${SP_KEYS.map(k => { const s = SP[k]; return `<button type="button" class="pet-card" data-act="pet" data-v="pick" data-x="${k}"><svg viewBox="0 0 120 120" aria-hidden="true" focusable="false">${old ? s.draw(st.stage === 'egg' ? 'baby' : st.stage, 'happy', st.stage === 'adult' && careDays(st) >= SPECIAL_DAYS) : eggArt(k, 0)}</svg><b>${s.t}</b><span>${s.trait}</span></button>`; }).join('')}</div></div>`;
+  }
   function html(st, now) {
-    const m = mood(st), egg = st.stage === 'egg', left = egg ? Math.max(0, HATCH_MS - (now - st.made)) : 0;
+    ensureDefs();
+    if (!st.sp) return `<div class="pet">${picker(st)}${note ? `<p class="pet-note" role="status">${esc(note)}</p>` : ''}</div>`;
+    const ga = growAnim(st), m = mood(st), egg = st.stage === 'egg', left = egg ? Math.max(0, HATCH_MS - (now - st.made)) : 0, S0 = SP[st.sp];
     const bars = egg ? '' : `<div class="pet-bars">${STAT.map(([k, t]) => { const v = Math.round(st[k]); return `<div class="pet-bar ${v < 25 ? 'low' : ''}"><span>${t}</span><span class="pet-meter" role="meter" aria-label="${t} ${v}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${v}"><i style="width:${v}%"></i></span><b class="num">${v}</b></div>`; }).join('')}</div>`;
     const B = (v, t, dis) => `<button type="button" class="btn sm" data-act="pet" data-v="${v}" ${dis ? 'disabled' : ''}>${t}</button>`;
     const acts = egg ? '' : st.asleep ? `<div class="pet-acts">${B('light', '불 켜기 (깨우기)')}</div>`
       : play ? `<div class="pet-play" role="group" aria-label="어느 손에 있을까 놀이"><p style="margin:0"><b>어느 손에 있을까?</b> ${play.round}/3번째 · 맞힌 수 ${play.ok}</p>${play.fb ? `<p class="small" role="status" style="margin:0">${esc(play.fb)}</p>` : ''}<div class="pet-acts">${B('L', '✋ 왼손')}${B('R', '오른손 ✋')}<button type="button" class="btn ghost sm" data-act="pet" data-v="playStop">그만</button></div></div>`
       : `<div class="pet-acts">${B('meal', '🍚 밥 주기')}${B('snack', '🍪 간식')}${B('play', '⚽ 놀아 주기')}${B('bath', '🫧 씻기기')}${B('poop', `🧻 똥 치우기${st.poop ? ' (' + st.poop + ')' : ''}`, !st.poop)}${B('light', '🌙 불 끄기 (재우기)')}</div>`;
-    const naming = !egg && st.needName ? `<div class="pet-name" role="group" aria-label="이름 짓기"><label class="lb">${st.name ? '새 이름' : '알이 깨어났어요! 이름을 지어 주세요'}<input class="field" id="petName" maxlength="10" value="${esc(st.name)}" placeholder="예: 몽실이" autocomplete="off"></label><div class="pet-acts"><button type="button" class="btn sm" data-act="pet" data-v="name">이름 정하기</button>${st.name ? '<button type="button" class="btn ghost sm" data-act="pet" data-v="nameCancel">그대로 두기</button>' : ''}</div></div>` : '';
+    const naming = !egg && st.needName ? `<div class="pet-name" role="group" aria-label="이름 짓기"><label class="lb">${st.name ? '새 이름' : '알이 깨어났어요! 이름을 지어 주세요'}<input class="field" id="petName" maxlength="10" value="${esc(st.name)}" placeholder="예: ${esc(S0.cand[0])}" autocomplete="off"></label>
+      <div class="pet-chips" role="group" aria-label="이름 후보">${S0.cand.map(c => `<button type="button" class="chip" data-act="pet" data-v="nameFill" data-x="${esc(c)}">${esc(c)}</button>`).join('')}</div>
+      <div class="pet-acts"><button type="button" class="btn sm" data-act="pet" data-v="name">이름 정하기</button>${st.name ? '<button type="button" class="btn ghost sm" data-act="pet" data-v="nameCancel">그대로 두기</button>' : ''}</div></div>` : '';
+    const kc = kidCare(st), prog = st.stage === 'kid' ? `<p class="small pet-prog" style="margin:0">잘 돌본 날 <b>${Math.min(kc, SPECIAL_DAYS)}/${SPECIAL_DAYS}</b> — ${kc >= SPECIAL_DAYS ? `다 채웠어요! 어른이 되면 ${esc(S0.sp)}${bat(S0.sp) ? '이' : '가'} 돼요 ✨` : '다 채우면 특별한 어른이 돼요'} <span class="muted">(하루 두 번 넘게 돌본 날)</span></p>` : '';
     const hs = unlocked(HATS, st), rs = unlocked(ROOMS, st), cd = careDays(st);
     const lockHint = (L, have) => L.filter(x => !have.includes(x)).map(x => `${x.t}(${x.need ? STAGES[stageIdx(x.need)].t + '가 되면' : '잘 돌본 날 ' + x.days + '일'})`).join(', ');
     const deco = egg ? '' : `<details class="pet-deco" ${decoOpen ? 'open' : ''}><summary>꾸미기 · 이름</summary>
@@ -1962,27 +2122,37 @@ const PET = (() => {
       <div class="pet-chips" role="group" aria-label="방 배경">${rs.map(x => `<button type="button" class="chip" data-act="pet" data-v="room" data-x="${x.k}" aria-pressed="${st.room === x.k}">${x.t}</button>`).join('')}</div>
       ${lockHint(HATS, hs) || lockHint(ROOMS, rs) ? `<p class="small muted" style="margin:0">아직 잠긴 것: ${esc([lockHint(HATS, hs), lockHint(ROOMS, rs)].filter(Boolean).join(', '))} · 잘 돌본 날 ${cd}일(하루 두 번 넘게 돌본 날)</p>` : ''}
       <div><button type="button" class="btn ghost sm" data-act="pet" data-v="nameEdit">이름 바꾸기</button></div></details>`;
-    const grew = st.grewTo ? `<p class="pet-note" role="status">${esc(iga(st.name || '아이'))} ${ro(STAGES[stageIdx(st.grewTo)].t)} 자랐어요! 🎉</p>` : '';
+    const grew = st.grewTo ? `<p class="pet-note" role="status">${esc(iga(st.name || '아이'))} ${st.grewTo === 'adult' && st.special ? `${esc(ro(S0.sp))} 자랐어요! ✨` : `${ro(STAGES[stageIdx(st.grewTo)].t)} 자랐어요! 🎉`}</p>` : '';
+    const head = egg ? `<b>${esc(S0.t)} 알</b><span class="muted">${left <= 60e3 ? '금이 가요! 곧 깨어나요' : `${Math.ceil(left / 60e3)}분 뒤 깨어나요`}</span>`
+      : `<b>${esc(st.name || '이름을 지어 주세요')}</b><span class="muted">${esc(spName(st))} · ${STAGES[stageIdx(st.stage)].t} · ${MOOD_T[m]}${fat(st) ? ' · 통통' : ''}</span>`;
     return `<div class="pet" data-mood="${m}">
-      <div class="pet-head"><b>${egg ? '알' : esc(st.name || '이름을 지어 주세요')}</b><span class="muted">${egg ? `${Math.ceil(left / 60e3)}분 뒤 깨어나요` : `${STAGES[stageIdx(st.stage)].t} · ${MOOD_T[m]}${fat(st) ? ' · 통통' : ''}`}</span></div>
-      <div class="pet-stage">${svg(st)}</div>
-      ${grew}${note ? `<p class="pet-note" role="status">${esc(note)}</p>` : ''}${naming}${bars}${acts}${deco}
+      <div class="pet-head">${head}</div>
+      <div class="pet-stage">${ga}<div class="pet-now"${ga ? ` style="animation-delay:-${Date.now() - grewShown.at}ms"` : ''}>${svg(st, now)}</div></div>
+      ${grew}${note ? `<p class="pet-note" role="status">${esc(note)}</p>` : ''}${naming}${prog}${bars}${acts}${deco}
       <p class="small muted" style="margin:0">하루 한두 번 돌봐 주면 충분해요. 안 돌봐도 떠나지 않지만 시무룩해지거나 아플 수 있어요.</p>
     </div>`;
   }
   const CSS = `.pet{display:grid;gap:10px;min-width:0}.pet-head{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}.pet-head b{font-size:1.15rem}
-.pet-stage{border-radius:16px;overflow:hidden;border:1px solid var(--line,#ddd);max-width:420px;width:100%;justify-self:center}.pet-svg{display:block;width:100%;height:auto}
+.pet-stage{border-radius:16px;overflow:hidden;border:1px solid var(--line,#ddd);max-width:420px;width:100%;justify-self:center;position:relative;aspect-ratio:6/5}.pet-svg{display:block;width:100%;height:auto}
+.pet-now,.pet-anim,.pet-anim .pet-svg{position:absolute;inset:0}.pet-anim{z-index:2;pointer-events:none}
+.pet-anim .pa{animation:petA 1.8s ease forwards}.pet-anim .pg{animation:petG 1.8s ease forwards;opacity:0}.pet-now{animation:petB 1.8s ease}
+.pet-stage:not(:has(.pet-anim)) .pet-now{animation:none}
+@keyframes petA{0%{opacity:1;filter:none}35%{opacity:1;filter:brightness(2.2) saturate(0)}55%,100%{opacity:0}}
+@keyframes petB{0%,45%{opacity:0;filter:brightness(2.2) saturate(0)}70%{opacity:1;filter:brightness(1.4)}100%{opacity:1;filter:none}}
+@keyframes petG{0%{opacity:0;transform:scale(.4)}40%{opacity:1;transform:scale(1.1)}100%{opacity:0;transform:scale(1.5)}}
 .pet-bars{display:grid;gap:6px}.pet-bar{display:grid;grid-template-columns:4.5em minmax(0,1fr) 2.2em;gap:8px;align-items:center;font-size:.9rem}.pet-bar b{text-align:right}
 .pet-meter{height:10px;border-radius:99px;background:var(--line,#e5e5e5);overflow:hidden}.pet-meter i{display:block;height:100%;background:var(--mint,var(--accent,#3bb59a));border-radius:99px}.pet-bar.low .pet-meter i{background:var(--berry,var(--danger,#e05a6a))}
 .pet-acts,.pet-chips{display:flex;flex-wrap:wrap;gap:6px}.pet-acts .btn{min-height:40px}.pet-note{margin:0;font-weight:600}.pet-play,.pet-name{display:grid;gap:8px;padding:10px;border-radius:12px;border:1px dashed var(--line,#ccc)}
-.pet-deco{display:grid;gap:8px}.pet-deco>summary{cursor:pointer;font-weight:600}.pet-deco[open]{display:grid}
-@keyframes petwob{0%,100%{transform:rotate(0)}25%{transform:rotate(-4deg)}75%{transform:rotate(4deg)}}@keyframes pethop{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
-.pet-wob{transform-origin:120px 160px;animation:petwob 2.4s ease-in-out infinite}.pet-hop{animation:pethop 1.6s ease-in-out infinite}
-@media (prefers-reduced-motion:reduce){.pet-wob,.pet-hop{animation:none}}`;
-  if (typeof document !== 'undefined' && !document.getElementById('petCss')) { const el = document.createElement('style'); el.id = 'petCss'; el.textContent = CSS; document.head.appendChild(el); }      /* 화면 꾸밈은 코어가 직접 넣음(두 앱 같게) */
-  function takeGrew(st) { const g = st.grewTo; delete st.grewTo; return g; }
+.pet-deco{display:grid;gap:8px}.pet-deco>summary{cursor:pointer;font-weight:600}.pet-prog b{font-variant-numeric:tabular-nums}
+.pet-pick{display:grid;gap:10px}.pet-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
+.pet-card{display:grid;justify-items:center;gap:4px;padding:10px 8px;border:1px solid var(--line,#ccc);border-radius:14px;background:transparent;color:inherit;font:inherit;text-align:center;cursor:pointer;min-width:0}
+.pet-card svg{width:84px;height:84px}.pet-card b{font-size:.95rem}.pet-card span{font-size:.78rem;opacity:.8;line-height:1.35;word-break:keep-all}
+.pet-card:hover{border-color:currentColor}
+@keyframes petwob{0%,100%{transform:rotate(0)}25%{transform:rotate(-5deg)}75%{transform:rotate(5deg)}}.pet-wob{transform-origin:60px 100px;transform-box:view-box;animation:petwob .9s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){.pet-wob,.pet-now,.pet-anim .pa,.pet-anim .pg{animation:none}.pet-anim{display:none}}`;
+  if (typeof document !== 'undefined' && !document.getElementById('petCss')) { const el = document.createElement('style'); el.id = 'petCss'; el.textContent = CSS; document.head.appendChild(el); }
   function clearNote() { note = ''; }
-  return { load, catchUp, act, html, summary, describe, mood, careDays, unlocked, takeGrew, clearNote, playing: () => !!play, CSS, HATS, ROOMS, STAGES, RATE, HATCH_MS };
+  return { load, catchUp, act, html, summary, describe, mood, careDays, kidCare, unlocked, clearNote, playing: () => !!play, CSS, HATS, ROOMS, STAGES, RATE, HATCH_MS, SP, SPECIAL_DAYS, isOld, fat };
 })();
 /* PET 끝 */
 /* ---------- 미니게임 ---------- */
@@ -1998,7 +2168,7 @@ const GAMES = {
   land: { name: '땅따먹기', ic: 'land', desc: '땅을 차지하면 숨은 그림이 보여요 · 누르고 있는 동안 움직여요', unit: '점' },
   piano: { name: '피아노', ic: 'piano', desc: '북 박자에 맞춰 건반 콕!', unit: '점', lv: true },
   arrow: { name: '화살표 톡톡', ic: 'arrow', desc: '박자에 맞춰 9칸 화살표 톡!', unit: '점', lv: true },
-  pet: { name: '키우기', ic: 'egg', desc: '알을 깨워 이름 짓고, 밥·놀이·씻기·재우기로 돌봐요', unit: '', pet: true },
+  pet: { name: '키우기', ic: 'egg', desc: '다섯 친구 중 하나를 골라 알을 깨우고, 밥·놀이·씻기·재우기로 돌봐요', unit: '', pet: true },
 };
 /* 키우기 (코어 = PET, 원본 PetGame/pet.js): 상태는 games 문서 pet(백업에 같이 들어감). 실제 시간으로 흐르고 열 때 지난 시간만큼 한 번에 계산 */
 function petState() { const now = Date.now(), st = PET.load((S.games || {}).pet, now); PET.catchUp(st, now); return st; }
@@ -2006,7 +2176,11 @@ function petSaveQuiet(st) { docs.games = { ...S.games, kind: 'games', pet: JSON.
 function petAct(v, x) {
   const st = petState(), val = v === 'name' ? (document.getElementById('petName') || {}).value : x;
   PET.act(st, v, Date.now(), val); petSaveQuiet(st); render();
-  setTimeout(() => { const e = (v === 'nameEdit' ? document.getElementById('petName') : null) || document.querySelector(`[data-act="pet"][data-v="${v}"]${x ? `[data-x="${x}"]` : ''}`) || document.querySelector('.pet-acts .btn:not([disabled])'); if (e) e.focus({ preventScroll: true }); }, 0);
+  setTimeout(() => {
+    const nm = document.getElementById('petName'); if (v === 'nameFill' && nm) nm.value = x;      /* 이름 후보: 다시 그린 뒤 칸에 채움 */
+    const e = (v === 'nameEdit' || v === 'nameFill' ? nm : null) || document.querySelector(`[data-act="pet"][data-v="${v}"]${x ? `[data-x="${x}"]` : ''}`) || document.querySelector('.pet-acts .btn:not([disabled])') || nm || document.querySelector('.pet');
+    if (e) { if (e.classList.contains('pet')) e.tabIndex = -1; e.focus({ preventScroll: true }); }
+  }, 0);
 }
 setInterval(() => { const g = UI.game; if (UI.tab === 'game' && g && g.type === 'pet' && !document.hidden && (document.activeElement || {}).id !== 'petName' && !PET.playing()) render(); }, 60000);      /* 열어 둔 동안 1분마다 수치 새로 */
 const WORD_Q = 10;
@@ -2075,7 +2249,8 @@ setInterval(() => {
 document.addEventListener('visibilitychange', () => { if (document.hidden) flushPlay(); });
 
 const gameOpen = () => (S.settings.gameLock === false || tasksLeft() === 0) && gameTimeLeft() > 0;
-const petOpen = () => S.settings.gameLock === false || tasksLeft() === 0;      /* 키우기: 시간이 다 돼도 열림(할 일 잠금은 다른 게임과 같음) */
+const petOpen = () => true;      /* 키우기: 게임 시간·할 일 잠금 어느 것에도 안 막힘(12-01 c) */
+const petGoLine = '<br><button type="button" class="petgo" data-act="gstart" data-g="pet">🥚 키우기는 계속 돌볼 수 있어요 →</button>';
 
 function mathQ() {
   let text, ans, near;
@@ -2492,8 +2667,8 @@ function vGame() {
       ${lim ? `<div style="display:grid;gap:6px"><div class="gstat" style="font-size:.95rem"><span>오늘 게임 시간</span><span class="num">${used}분 / ${lim}분</span></div>
         <div class="bar" role="img" aria-label="오늘 게임 ${used}분, 하루 ${lim}분까지"><i style="width:${Math.min(100, playedSec() / (lim * 60) * 100)}%;${timeOut ? 'background:var(--berry)' : ''}"></i></div></div>` : ''}
       ${msg('game')}
-      ${timeOut ? `<div class="lock">오늘은 게임 끝! 🌙<br>${lim}분을 다 했어요. 내일 또 만나요.</div>`
-        : open ? '' : `<div class="lock">오늘 할 일 ${left}개가 남았어요.<br>다 하면 게임이 열려요!</div>`}
+      ${timeOut ? `<div class="lock">오늘은 게임 끝! 🌙<br>${lim}분을 다 했어요. 내일 또 만나요.${petGoLine}</div>`
+        : open ? '' : `<div class="lock">오늘 할 일 ${left}개가 남았어요.<br>다 하면 게임이 열려요!${petGoLine}</div>`}
       <div class="games">${Object.entries(GAMES).map(([t, x]) => `
         <div class="gcard">${ic(x.ic)}<h3>${x.name}</h3>
           <span class="muted">${x.desc}</span>
