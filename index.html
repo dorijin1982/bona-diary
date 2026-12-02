@@ -1,4 +1,4 @@
-<title>BONA DIARY</title>
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#EEF5F2"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#11181E"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="BONA"><meta name="apple-mobile-web-app-status-bar-style" content="default"><style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style></head><body><title>BONA DIARY</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -2754,8 +2754,8 @@ const DRAW_TOOLS = (() => {
     c.globalAlpha = 1;
   }
   function spray(S, x, y) {      // 에어브러시: 붓 반지름 안에 가운데가 짙게 뿌림
-    const c = S.ctx, r = S.size / 2, n = Math.max(6, Math.round(S.size * 0.9)); c.globalAlpha = 0.12;
-    for (let i = 0; i < n; i++) { const a = rnd() * 6.2832, d = r * (rnd() + rnd()) / 2 * (rnd() < 0.5 ? 1 : rnd()); const s = rnd() < 0.2 ? 2 : 1.3; c.fillRect(x + Math.cos(a) * d - s / 2, y + Math.sin(a) * d - s / 2, s, s); }
+    const c = S.ctx, r = S.size / 2, n = Math.max(6, Math.round(S.size * 0.9)), k = Math.max(1.3, S.size / 16); c.globalAlpha = 0.2;      // 큰 그림(1080)에서도 보이게 알갱이를 굵기에 맞춰 키움
+    for (let i = 0; i < n; i++) { const a = rnd() * 6.2832, d = r * (rnd() + rnd()) / 2 * (rnd() < 0.5 ? 1 : rnd()); const s = (rnd() < 0.2 ? 1.6 : 1) * k; c.fillRect(x + Math.cos(a) * d - s / 2, y + Math.sin(a) * d - s / 2, s, s); }
     c.globalAlpha = 1; grow(S, x, y, S.size);
   }
   function grow(S, x, y, w) { const r = w / 2 + 3, b = S.box; b[0] = Math.min(b[0], x - r); b[1] = Math.min(b[1], y - r); b[2] = Math.max(b[2], x + r); b[3] = Math.max(b[3], y + r); }
@@ -2930,13 +2930,13 @@ const DRAW = (() => {
           <div class="drtools" role="group" aria-label="그리기 도구">${tools}</div>
           <div class="drrow">
             <button type="button" class="drsw drpopb" data-dr="pop" data-v="color" id="drSw" aria-expanded="false" aria-controls="drPopC" aria-label="색 고르기" title="색 고르기"><i></i></button>
-            <label class="drsl"><span>굵기</span><input type="range" id="drSize" min="1" max="60" step="1"></label>
-            <span class="drdot" aria-hidden="true"><i id="drDot"></i></span><b class="drnum" id="drSizeN"></b>
+            <label class="drsl"><span>굵기</span><input type="range" id="drSize" min="1" max="60" step="1"><b class="drnum" id="drSizeN" aria-hidden="true"></b></label>
+            <span class="drdot" aria-hidden="true"><i id="drDot"></i></span>
             <button type="button" class="drib drpopb drlb" data-dr="pop" data-v="layer" aria-expanded="false" aria-controls="drPopL" aria-label="레이어" title="레이어">${sv(I.layer)}<b id="drLyN">1</b></button>
           </div>
           <div class="drrow">
-            <label class="drsl"><span>불투명도</span><input type="range" id="drOp" min="5" max="100" step="5"></label><b class="drnum" id="drOpN"></b>
-            <label class="drsl"><span>손떨림 보정</span><input type="range" id="drSm" min="0" max="10" step="1"></label><b class="drnum" id="drSmN"></b>
+            <label class="drsl"><span>불투명도</span><input type="range" id="drOp" min="5" max="100" step="5"><b class="drnum" id="drOpN" aria-hidden="true"></b></label>
+            <label class="drsl"><span>손떨림 보정</span><input type="range" id="drSm" min="0" max="10" step="1"><b class="drnum" id="drSmN" aria-hidden="true"></b></label>
           </div>
           <div class="drpop" id="drPopC" hidden>
             <div class="drph"><b>색</b><span class="drnow" id="drNow" aria-hidden="true"></span><span class="note" id="drNowT"></span></div>
@@ -2949,7 +2949,7 @@ const DRAW = (() => {
             <ul class="drlys" id="drLys"></ul>
           </div>
         </div>
-        <div class="drvp" id="drVp" role="img" aria-label="그림판. 손가락·마우스·펜으로 그려요. 두 손가락으로 확대·이동, PC 는 휠로 확대하고 스페이스를 누른 채 끌면 이동해요">
+        <div class="drvp" id="drVp" role="img" tabindex="-1" aria-label="그림판. 손가락·마우스·펜으로 그려요. 두 손가락으로 확대·이동, PC 는 휠로 확대하고 스페이스를 누른 채 끌면 이동해요">
           <div class="drst" id="drSt"></div><div class="drcur" id="drCur" hidden></div>
         </div>
         <p class="drmsg" id="drMsg" role="status" aria-live="polite"></p>
@@ -3173,7 +3173,7 @@ const DRAW = (() => {
     $.drMemo.addEventListener('input', () => { P.memo = $.drMemo.value.slice(0, 60); dirty(true); });
     const vp = $.drVp;
     vp.addEventListener('pointerdown', e => {
-      if (!vis()) return; if (P.pop) popOpen('');
+      if (!vis()) return; if (P.pop) popOpen(''); if (document.activeElement !== vp) vp.focus({ preventScroll: true });      // 그림판을 누르면 포커스를 판으로(도구 단추에 남아 있으면 스페이스가 단추를 눌러 버림)
       if (e.pointerType === 'touch') { pts.set(e.pointerId, local(e)); if (pts.size >= 2) { abort(); pan = null; const [a, b] = [...pts.values()]; pinch = { d0: Math.max(10, Math.hypot(a.x - b.x, a.y - b.y)), m: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, z0: P.z, tx: P.tx, ty: P.ty }; return; } if (ignoreT) return; }
       if (e.pointerType === 'mouse' && (e.button === 1 || (e.button === 0 && space))) { e.preventDefault(); pan = { id: e.pointerId, x: e.clientX, y: e.clientY, tx: P.tx, ty: P.ty }; try { vp.setPointerCapture(e.pointerId); } catch (er) { } return; }
       if (e.button > 0 || S) return;
@@ -3290,7 +3290,7 @@ const DRAW = (() => {
 @media (min-width:960px){.drmain{grid-template-columns:300px minmax(0,1fr);align-items:start}.drp .drpop{position:static;box-shadow:none;max-height:none;margin:0}.drp .drpop[hidden]{display:grid!important}.drp .drpopb{display:none!important}.drmsg{left:calc(50% + 154px)}}
 `;
   if (typeof document !== 'undefined' && !document.getElementById('drawCss')) { const el = document.createElement('style'); el.id = 'drawCss'; el.textContent = CSS; document.head.appendChild(el); }
-  return { kick, guard, dirty: () => P.dirty, P, W, H, _t: { undo, redo, save, openId, newPad, listPaint, layout, fitView, U, RD, L, mode } };
+  return { kick, guard, dirty: () => P.dirty, P, W, H, _t: { undo, redo, save, openId, newPad, listPaint, layout, fitView, U, RD, get L() { return L; }, mode } };      // _t = 시험용
 })();
 /* DRAW 끝 */
 /* ---------- 미니게임 ---------- */
@@ -4396,3 +4396,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) rend
 
 initStore();
 </script>
+<script>
+if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) {}
+</script></body></html>
