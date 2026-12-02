@@ -1,4 +1,4 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#EEF5F2"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#11181E"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="BONA"><meta name="apple-mobile-web-app-status-bar-style" content="default"><style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style></head><body><title>BONA DIARY</title>
+<title>BONA DIARY</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -427,7 +427,7 @@ details.more summary{cursor:pointer;color:var(--soft);font-size:.9rem;padding:4p
 </div></nav>
 
 <script>
-const APP_VER = '12-02 a';   // 고칠 때마다 바꿔서 핸드폰에 새 판이 왔는지 확인
+const APP_VER = '12-02 c';   // 고칠 때마다 바꿔서 핸드폰에 새 판이 왔는지 확인
 
 /* ---------- 날짜 ---------- */
 const pad = n => String(n).padStart(2, '0');
@@ -2342,11 +2342,12 @@ const FARM_DATA = (() => {
   const SIZES = [{ r: 2, c: 3, cost: 0 }, { r: 3, c: 3, cost: 50 }, { r: 3, c: 4, cost: 120 }, { r: 4, c: 4, cost: 250 }];
   const DECOR = {      // 한 번 사면 여러 자리에 놓을 수 있음
     flower: { name: '꽃', e: '🌷', cost: 15 }, path: { name: '길', e: '🪨', cost: 20 }, fence: { name: '울타리', e: '🪵', cost: 30 },
-    scare: { name: '허수아비', e: '🧑‍🌾', cost: 50 }, house: { name: '집', e: '🏡', cost: 120 },
+    scare: { name: '허수아비', e: '🧑‍🌾', cost: 50 }, house: { name: '집', e: '🏡', cost: 120, big: true },
   };
-  const SLOTS = [['tl', '왼쪽 위'], ['t', '위'], ['tr', '오른쪽 위'], ['l', '왼쪽'], ['r', '오른쪽'], ['bl', '왼쪽 아래'], ['b', '아래'], ['br', '오른쪽 아래']];
+  /* 12-02 장식은 마당 어디든(자유 배치): 위치 = 마당 기준 가운데 점 x%·y%. 예전 8자리(decor{자리:종류})는 불러올 때 아래 좌표로 바꿈 */
+  const LEGACY = { tl: [6, 9], t: [50, 9], tr: [94, 9], l: [5, 50], r: [95, 50], bl: [6, 94], b: [50, 94], br: [94, 94] };
   const WEATHER = { sun: { name: '맑음', e: '☀️' }, cloud: { name: '흐림', e: '☁️' }, rain: { name: '비', e: '🌧️' } };
-  return { M, H, CROPS, LEVELS, SIZES, DECOR, SLOTS, WEATHER, START_COINS: 30, WATER_MS: 8 * H, WEATHER_MS: 3 * H, BUG_P: 0.08, MAX: 4 };
+  return { M, H, CROPS, LEVELS, SIZES, DECOR, LEGACY, MAX_DECO: 40, WEATHER, START_COINS: 30, WATER_MS: 8 * H, WEATHER_MS: 3 * H, BUG_P: 0.08, MAX: 4 };
 })();
 /* 농장 규칙·시간 계산(화면 없음) — 표 = FARM_DATA(data.js).
    실제 시간으로 자람: 앱을 다시 열면 st.last 부터 지금까지 1분 단위로 한꺼번에 계산(최대 30일).
@@ -2360,11 +2361,15 @@ const FARM_RULES = (() => {
   const slotOf = t => Math.floor(t / T.WEATHER_MS);
   function weather(t) { const r = rnd(slotOf(t), 7919, 31); return r < 0.25 ? 'rain' : r < 0.55 ? 'cloud' : 'sun'; }
   const nextWeather = t => (slotOf(t) + 1) * T.WEATHER_MS;
-  function fresh(now) { return { v: 1, coins: T.START_COINS, earn: 0, size: 0, seeds: { lettuce: 2 }, inv: {}, cells: Array(T.MAX * T.MAX).fill(null), decor: {}, own: {}, last: now, seed: Math.floor(Math.random() * 1e9) }; }
+  function fresh(now) { return { v: 1, coins: T.START_COINS, earn: 0, size: 0, seeds: { lettuce: 2 }, inv: {}, cells: Array(T.MAX * T.MAX).fill(null), decos: [], own: {}, last: now, seed: Math.floor(Math.random() * 1e9) }; }
+  const clampP = v => Math.min(98, Math.max(2, Math.round((+v || 0) * 10) / 10));
   function load(raw, now) {
     if (!raw || raw.v !== 1) return fresh(now);
-    const st = { ...fresh(now), ...raw, seeds: { ...(raw.seeds || {}) }, inv: { ...(raw.inv || {}) }, decor: { ...(raw.decor || {}) }, own: { ...(raw.own || {}) } };
+    const st = { ...fresh(now), ...raw, seeds: { ...(raw.seeds || {}) }, inv: { ...(raw.inv || {}) }, own: { ...(raw.own || {}) } };
     st.cells = Array.from({ length: T.MAX * T.MAX }, (_, i) => { const p = (raw.cells || [])[i]; return p && T.CROPS[p.c] ? { ...p } : null; });
+    st.decos = Array.isArray(raw.decos) ? raw.decos.filter(d => d && T.DECOR[d.k]).map(d => ({ id: String(d.id), k: d.k, x: clampP(d.x), y: clampP(d.y) }))      /* 12-02 자유 배치 */
+      : Object.entries(raw.decor || {}).filter(([s, k]) => T.DECOR[k] && T.LEGACY[s]).map(([s, k]) => ({ id: 'd' + s, k, x: T.LEGACY[s][0], y: T.LEGACY[s][1] }));      // 예전 8자리 → 대략적인 좌표
+    delete st.decor;
     return st;
   }
   const level = st => T.LEVELS.filter(x => (st.earn || 0) >= x).length;
@@ -2431,26 +2436,32 @@ const FARM_RULES = (() => {
   function buyDecor(st, k) {
     const D = T.DECOR[k]; if (!D || st.own[k]) return [false, ''];
     if (st.coins < D.cost) return [false, `코인이 모자라요(${D.cost}코인 필요).`];
-    st.coins -= D.cost; st.own[k] = true; return [true, `${jo(D.name, '을', '를')} 샀어요. 꾸미기에서 자리에 놓아요.`];
+    st.coins -= D.cost; st.own[k] = true; return [true, `${jo(D.name, '을', '를')} 샀어요. [고르기] 뒤 마당을 누르면 놓여요.`];
   }
-  function place(st, slot, k) {
-    if (!T.SLOTS.some(s => s[0] === slot)) return [false, ''];
-    if (!k) { if (!st.decor[slot]) return [false, '']; delete st.decor[slot]; return [true, '장식을 뺐어요.']; }
-    if (!st.own[k]) return [false, '먼저 사요.']; st.decor[slot] = k; return [true, `${jo(T.DECOR[k].name, '을', '를')} 놓았어요.`];
+  /* 장식 자유 배치: 한 번 산 종류는 여러 개 놓을 수 있음(최대 MAX_DECO). [바뀌었나, 알림, 새 id] */
+  function put(st, k, x, y) {
+    if (!T.DECOR[k]) return [false, '']; if (!st.own[k]) return [false, '먼저 사요.'];
+    if (st.decos.length >= T.MAX_DECO) return [false, `장식은 ${T.MAX_DECO}개까지 놓을 수 있어요.`];
+    const id = 'd' + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36);
+    st.decos.push({ id, k, x: clampP(x), y: clampP(y) }); return [true, `${jo(T.DECOR[k].name, '을', '를')} 놓았어요. 끌거나 화살표로 옮겨요.`, id];
   }
+  function move(st, id, x, y) { const d = st.decos.find(q => q.id === id); if (!d) return [false, '']; d.x = clampP(x); d.y = clampP(y); return [true, '']; }
+  function del(st, id) { const i = st.decos.findIndex(q => q.id === id); if (i < 0) return [false, '']; const [d] = st.decos.splice(i, 1); return [true, `${jo(T.DECOR[d.k].name, '을', '를')} 뺐어요.`]; }
   function summary(st, now) {
     const idx = active(st), n = idx.filter(i => ripe(st.cells[i])).length, g = idx.filter(i => st.cells[i] && !ripe(st.cells[i])).length;
     return `💰 ${st.coins}코인 · 레벨 ${level(st)}${n ? ` · 거둘 작물 ${n}칸` : g ? ` · 자라는 칸 ${g}` : ''}`;
   }
-  return { fresh, load, catchUp, level, dims, active, ripe, pct, wet, weather, nextWeather, tap, plant, water, bug, harvest, buySeed, sell, expand, buyDecor, place, summary, STEP };
+  return { fresh, load, catchUp, level, dims, active, ripe, pct, wet, weather, nextWeather, tap, plant, water, bug, harvest, buySeed, sell, expand, buyDecor, put, move, del, clampP, summary, STEP };
 })();
 /* 농장 화면·키보드·CSS — 규칙 = FARM_RULES(rules.js), 표 = FARM_DATA(data.js).
    앱이 할 일: st = FARM.load(저장값, now) → FARM.catchUp(st, now) → 화면에 FARM.html(st, now).
    단추는 data-act="farm" data-v="…" data-x="…" — 앱이 FARM.act(st, v, now, x) 를 부르고(참이면 저장) 다시 그린 뒤 FARM.focusSel(v, x) 로 포커스.
    열어 둔 동안은 앱이 몇 초마다 catchUp 후 FARM.paint(st, now)(칸·날씨만 바꿈, 포커스 유지).
-   탭(밭·가게·창고·꾸미기)·고른 씨앗·고른 자리는 저장하지 않는 화면 상태(U). */
+   탭(밭·가게·창고·꾸미기)·고른 씨앗·놓을 장식(pick)·고른 장식(item)은 저장하지 않는 화면 상태(U).
+   꾸미기(12-02 자유 배치): 마당 위 장식 = 가운데 점 x%·y%. 끌기·화살표·마당 누르기는 코어가 받아 FARM.hooks.act(v, x) 로 앱의 farmAct 를 부름(앱이 hooks.act 를 정함).
+   밭 화면에선 장식을 밭 칸 뒤로 그리고 누르기를 받지 않음(pointer-events:none) — 작물을 안 가리고 칸 누르기를 안 가로챔. */
 const FARM = (() => {
-  const T = FARM_DATA, R = FARM_RULES, U = { tab: 'field', sel: '', slot: 't', k: 0, note: '' };
+  const T = FARM_DATA, R = FARM_RULES, U = { tab: 'field', sel: '', k: 0, note: '', pick: '', item: '' }, hooks = { act: null };
   const tm = ms => ms >= T.H ? (ms % T.H ? `${Math.floor(ms / T.H)}시간 ${Math.round(ms % T.H / T.M)}분` : `${ms / T.H}시간`) : `${Math.round(ms / T.M)}분`;
   const left = ms => ms <= 0 ? '곧' : ms < T.M ? '1분 안' : tm(Math.ceil(ms / T.M) * T.M);
   const STG = ['심음', '싹', '자람', '다 큼'];
@@ -2471,15 +2482,19 @@ const FARM = (() => {
       <span id="fmWx">${W.e} ${W.name} · ${left(R.nextWeather(now) - now)} 뒤 바뀜${R.weather(now) === 'rain' ? ' · 비가 와서 물이 차요' : ''}</span></div>`;
   }
   const tabBtn = (k, t) => `<button type="button" data-act="farm" data-v="tab" data-x="${k}" aria-pressed="${U.tab === k}">${t}</button>`;
+  function area(x, y) { const h = x < 34 ? '왼쪽' : x > 66 ? '오른쪽' : '가운데', v = y < 34 ? '위쪽' : y > 66 ? '아래쪽' : '가운데'; return h === '가운데' && v === '가운데' ? '마당 가운데' : `마당 ${v} ${h}`; }
+  function yard(st, now, mode) {      // mode: field(밭 칸 누르기) | deco(장식 놓기·옮기기)
+    const { r, c } = R.dims(st), ids = R.active(st), dm = mode === 'deco'; if (!ids.includes(U.k)) U.k = ids[0];
+    const cells = ids.map(i => { const [h, cl, l] = cellInfo(st, i, now); return `<button type="button" class="fmc ${cl}" id="fmc${i}" data-act="farm" data-v="cell" data-x="${i}" data-r="${Math.floor(i / T.MAX)}" data-c="${i % T.MAX}" tabindex="${!dm && i === U.k ? 0 : -1}" aria-label="${l}">${h}</button>`; }).join('');
+    const decos = st.decos.map(d => { const D = T.DECOR[d.k], cls = `fmdeco${D.big ? ' big' : ''}${dm && U.item === d.id ? ' on' : ''}`, pos = `--x:${d.x}%;--y:${d.y}%`;      // 화면에선 CSS clamp 로 장식 크기만큼 마당 안에 가둠(폭이 바뀌어도)
+      return dm ? `<button type="button" class="${cls}" id="fmd-${d.id}" data-deco="${d.id}" data-k="${d.k}" style="${pos}" aria-label="${D.name}, ${area(d.x, d.y)}${U.item === d.id ? ', 골랐어요' : ''}">${D.e}</button>` : `<span class="${cls}" style="${pos}" aria-hidden="true">${D.e}</span>`; }).join('');
+    return `<div class="fmyard ${dm ? 'fmD' : 'fmF'}${dm && U.pick ? ' picking' : ''}" id="fmYard">
+      <div class="fmfield" role="group" ${dm ? 'aria-hidden="true"' : `aria-label="밭 ${r}×${c}. 화살표로 칸을 옮기고 Enter: 빈 칸 심기 · 자라는 칸 물 주기 · 다 큰 칸 수확 · 벌레 잡기"`} style="--c:${c}">${cells}</div>${decos}</div>`;
+  }
   function field(st, now) {
-    const { r, c } = R.dims(st), ids = R.active(st); if (!ids.includes(U.k)) U.k = ids[0];
     const seeds = Object.keys(T.CROPS).filter(k => st.seeds[k] > 0);      // 고른 씨앗을 먼저 정해야 빈 칸 이름에 '누르면 ○○ 심기'가 들어감
     if (U.sel && !(st.seeds[U.sel] > 0)) U.sel = seeds[0] || ''; if (!U.sel && seeds.length) U.sel = seeds[0];
-    const slot = s => { const k = st.decor[s]; return `<span class="fmslot fm-${s}" title="${k ? T.DECOR[k].name : ''}">${k ? T.DECOR[k].e : ''}</span>`; };
-    const cells = ids.map(i => { const [h, cl, l] = cellInfo(st, i, now); return `<button type="button" class="fmc ${cl}" id="fmc${i}" data-act="farm" data-v="cell" data-x="${i}" data-r="${Math.floor(i / T.MAX)}" data-c="${i % T.MAX}" tabindex="${i === U.k ? 0 : -1}" aria-label="${l}">${h}</button>`; }).join('');
-    return `<div class="fmyard">${['tl', 't', 'tr', 'l'].map(slot).join('')}
-      <div class="fmfield" role="group" aria-label="밭 ${r}×${c}. 화살표로 칸을 옮기고 Enter: 빈 칸 심기 · 자라는 칸 물 주기 · 다 큰 칸 수확 · 벌레 잡기" style="--c:${c}">${cells}</div>
-      ${['r', 'bl', 'b', 'br'].map(slot).join('')}</div>
+    return `${yard(st, now, 'field')}
       <div class="fmseeds"><span class="small">심을 씨앗</span>${seeds.length ? seeds.map(k => `<button type="button" class="chip" data-act="farm" data-v="sel" data-x="${k}" aria-pressed="${U.sel === k}">${T.CROPS[k].e} ${T.CROPS[k].name} ${st.seeds[k]}</button>`).join('') : '<span class="small">씨앗이 없어요 → <button type="button" class="fmlink" data-act="farm" data-v="tab" data-x="shop">가게</button></span>'}</div>
       <p class="small fmhow">칸 누르기: 빈 칸 = 심기 · 자라는 칸 = 물 주기(8시간 동안 자라요, 마르면 멈춤) · 다 큰 칸 = 수확 · 🐛 = 벌레 잡기</p>`;
   }
@@ -2497,36 +2512,44 @@ const FARM = (() => {
         <span class="fmbt"><button type="button" class="btn ghost sm" data-act="farm" data-v="sell1" data-x="${k}">1개 팔기</button><button type="button" class="btn sm" data-act="farm" data-v="sellAll" data-x="${k}">모두 팔기 ${C.sell * st.inv[k]}</button></span></li>`; }).join('')}</ul>`
       : '<p class="small">창고가 비었어요. 다 큰 작물을 거두면 여기 쌓여요.</p>';
   }
-  function decor(st) {
-    const cur = st.decor[U.slot];
-    return `<p class="small" style="margin:0">자리를 고르고 장식을 놓아요. 한 번 사면 여러 자리에 놓을 수 있어요.</p>
-      <div class="chips" role="group" aria-label="자리">${T.SLOTS.map(([s, n]) => `<button type="button" class="chip" data-act="farm" data-v="slot" data-x="${s}" aria-pressed="${U.slot === s}">${n}${st.decor[s] ? ' ' + T.DECOR[st.decor[s]].e : ''}</button>`).join('')}</div>
-      <ul class="fmlist">${Object.entries(T.DECOR).map(([k, D]) => `<li><span class="fmic" aria-hidden="true">${D.e}</span><span class="fmtx"><b>${D.name}</b><span class="small">${st.own[k] ? '가지고 있어요' : D.cost + '코인'}</span></span>
-        <span class="fmbt">${st.own[k] ? `<button type="button" class="btn sm" data-act="farm" data-v="place" data-x="${k}" ${cur === k ? 'disabled' : ''}>${cur === k ? '놓여 있어요' : '여기 놓기'}</button>` : `<button type="button" class="btn ghost sm" data-act="farm" data-v="decor" data-x="${k}" ${st.coins < D.cost ? 'disabled' : ''}>사기 ${D.cost}</button>`}</span></li>`).join('')}</ul>
-      <div><button type="button" class="btn ghost sm" data-act="farm" data-v="unplace" ${cur ? '' : 'disabled'}>이 자리 장식 빼기</button></div>`;
+  function decor(st, now) {
+    const it = U.item && st.decos.find(d => d.id === U.item); if (!it) U.item = '';
+    return `<p class="small" style="margin:0;word-break:keep-all">장식을 [고르기] 하고 마당(초록)을 누르면 그 자리에 놓여요. 놓인 장식은 끌어서 옮기고, 누르면 [빼기]가 나와요. 키보드: Tab 으로 장식 → 화살표로 옮기기(Shift+화살표는 크게) · Delete 빼기.</p>
+      ${yard(st, now, 'deco')}
+      ${it ? `<div class="fmbox"><span>고른 장식: <b>${T.DECOR[it.k].name}</b> <span class="small">(${area(it.x, it.y)})</span></span><button type="button" class="btn ghost sm" data-act="farm" data-v="del" data-x="${it.id}">빼기</button><button type="button" class="btn ghost sm" data-act="farm" data-v="unpick" data-x="${it.id}">다 됐어요</button></div>` : ''}
+      <ul class="fmlist">${Object.entries(T.DECOR).map(([k, D]) => `<li><span class="fmic" aria-hidden="true">${D.e}</span><span class="fmtx"><b>${D.name}</b><span class="small">${st.own[k] ? `가지고 있어요 · 마당에 ${st.decos.filter(d => d.k === k).length}개` : D.cost + '코인'}</span></span>
+        <span class="fmbt">${st.own[k] ? `<button type="button" class="btn sm" data-act="farm" data-v="pick" data-x="${k}" aria-pressed="${U.pick === k}">${U.pick === k ? '마당을 눌러요' : '고르기'}</button><button type="button" class="btn ghost sm" data-act="farm" data-v="center" data-x="${k}">가운데에 놓기</button>` : `<button type="button" class="btn ghost sm" data-act="farm" data-v="decor" data-x="${k}" ${st.coins < D.cost ? 'disabled' : ''}>사기 ${D.cost}</button>`}</span></li>`).join('')}</ul>`;
   }
   function html(st, now) {
-    const body = U.tab === 'shop' ? shop(st) : U.tab === 'barn' ? barn(st) : U.tab === 'decor' ? decor(st) : field(st, now);
+    const body = U.tab === 'shop' ? shop(st) : U.tab === 'barn' ? barn(st) : U.tab === 'decor' ? decor(st, now) : field(st, now);
     return `<div class="fm" id="fmW">${head(st, now)}
       <div class="seg fmtabs" role="group" aria-label="농장 화면">${tabBtn('field', '🌱 밭')}${tabBtn('shop', '🛒 가게')}${tabBtn('barn', '📦 창고')}${tabBtn('decor', '🏡 꾸미기')}</div>
       <p class="fmnote" id="fmNote" role="status">${U.note}</p>${body}</div>`;
   }
   function act(st, v, now, x) {      // 저장할 게 바뀌었으면 true
     let res = [false, ''];
-    if (v === 'tab') { U.tab = x; U.note = ''; return false; }
+    if (v === 'tab') { U.tab = x; U.note = ''; U.pick = ''; U.item = ''; return false; }
     if (v === 'sel') { U.sel = x; U.note = `${T.CROPS[x].name} 씨앗을 골랐어요. 빈 칸을 눌러 심어요.`; return false; }
-    if (v === 'slot') { U.slot = x; U.note = ''; return false; }
+    if (v === 'pick') { U.pick = U.pick === x ? '' : x; U.item = ''; U.note = U.pick ? `${T.DECOR[x].name}: 마당(초록)에서 놓을 곳을 눌러요.` : ''; return false; }
+    if (v === 'item') { U.item = x; U.pick = ''; const d = st.decos.find(q => q.id === x); U.note = d ? `${T.DECOR[d.k].name}을(를) 골랐어요. 끌거나 화살표로 옮기고, [빼기]로 빼요.`.replace(/(.)을\(를\)/, (m, ch) => ch + ((ch.charCodeAt(0) - 0xAC00) % 28 ? '을' : '를')) : ''; return false; }
+    if (v === 'unpick') { U.item = ''; U.note = ''; return false; }
     if (v === 'cell') { U.k = +x; res = R.tap(st, +x, U.sel, now); }
     else if (v === 'buy' || v === 'buy5') res = R.buySeed(st, x, v === 'buy5' ? 5 : 1);
     else if (v === 'sell1' || v === 'sellAll') res = R.sell(st, x, v === 'sellAll' ? 'all' : 1);
     else if (v === 'expand') res = R.expand(st);
     else if (v === 'decor') res = R.buyDecor(st, x);
-    else if (v === 'place') res = R.place(st, U.slot, x);
-    else if (v === 'unplace') res = R.place(st, U.slot, '');
+    else if (v === 'center' || v === 'put') { const [k, px, py] = v === 'center' ? [x, 50, 50] : String(x).split(':'); res = R.put(st, k, +px, +py); if (res[2]) { U.item = res[2]; U.pick = ''; } }      // 새 장식: 가운데(키보드) 또는 누른 곳
+    else if (v === 'move') { const [id, px, py] = String(x).split(':'); res = R.move(st, id, +px, +py); U.item = id; const d = st.decos.find(q => q.id === id); if (d) res[1] = `${T.DECOR[d.k].name}: ${area(d.x, d.y)}`; }
+    else if (v === 'del') { res = R.del(st, x); U.item = ''; }
     if (res[1]) U.note = res[1];
     return res[0];
   }
-  function focusSel(v, x) { if (v === 'cell') return '#fmc' + x; if (v === 'unplace' || v === 'expand') return `[data-act="farm"][data-v="${v}"]`; return `[data-act="farm"][data-v="${v}"][data-x="${x}"]`; }
+  function focusSel(v, x) {
+    if (v === 'cell') return '#fmc' + x; if (v === 'expand') return `[data-act="farm"][data-v="${v}"]`;
+    if (v === 'center' || v === 'put') return '#fmd-' + U.item; if (v === 'move') return '#fmd-' + String(x).split(':')[0];
+    if (v === 'item') return '#fmW [data-act="farm"][data-v="del"]'; if (v === 'unpick') return '#fmd-' + x; if (v === 'del') return '#fmYard button.fmdeco';
+    return `[data-act="farm"][data-v="${v}"][data-x="${x}"]`;
+  }
   function paint(st, now) {      // 칸·날씨·코인만 고침(포커스 유지)
     if (!document.getElementById('fmW')) return;
     for (const i of R.active(st)) { const b = document.getElementById('fmc' + i); if (!b) continue; const [h, cl, l] = cellInfo(st, i, now); if (b.innerHTML !== h) b.innerHTML = h; const cls = 'fmc ' + cl; if (b.className !== cls) b.className = cls; if (b.getAttribute('aria-label') !== l) b.setAttribute('aria-label', l); }
@@ -2539,15 +2562,66 @@ const FARM = (() => {
     e.preventDefault(); const r = +b.dataset.r + mv[0], c = +b.dataset.c + mv[1], n = document.getElementById('fmc' + (r * T.MAX + c));
     if (n) { b.tabIndex = -1; n.tabIndex = 0; U.k = r * T.MAX + c; n.focus(); }
   });
+  /* 꾸미기: 끌기(마우스·터치)·화살표·Delete·마당 누르기. 장식 크기만큼 마당 안에 가둠. 끄는 동안·화살표 누르는 동안은 화면만 옮기고 멈추면 한 번 저장 */
+  const call = (v, x) => { if (hooks.act) hooks.act(v, x); };
+  function lim(el, yd, x, y) {      // 장식 가운데 점(%)을 마당 안으로
+    const Y = yd.getBoundingClientRect(), E = el ? el.getBoundingClientRect() : { width: 0, height: 0 };
+    const hx = Y.width ? E.width / 2 / Y.width * 100 : 2, hy = Y.height ? E.height / 2 / Y.height * 100 : 2;
+    const c = (v, h) => R.clampP(Math.min(100 - Math.max(2, h), Math.max(Math.max(2, h), v)));
+    return [c(x, hx), c(y, hy)];
+  }
+  const pctOf = (el, k) => parseFloat(el.style.getPropertyValue(k === 'left' ? '--x' : '--y')) || 50;
+  const setP = (el, x, y) => { el.style.setProperty('--x', x + '%'); el.style.setProperty('--y', y + '%'); };
+  let drag = null, keyT = 0, keyEl = null, ate = false;
+  if (typeof document !== 'undefined') {
+    document.addEventListener('pointerdown', e => {
+      const el = e.target.closest && e.target.closest('#fmYard.fmD button.fmdeco'); if (!el || e.button > 0) return;
+      const yd = el.parentElement, Y = yd.getBoundingClientRect(); ate = false;
+      drag = { el, yd, id: el.dataset.deco, sx: e.clientX, sy: e.clientY, ox: pctOf(el, 'left'), oy: pctOf(el, 'top'), W: Y.width, H: Y.height, moved: false, pid: e.pointerId };
+      try { el.setPointerCapture(e.pointerId); } catch (_) { }
+    });
+    document.addEventListener('pointermove', e => {
+      if (!drag || e.pointerId !== drag.pid) return;
+      const dx = e.clientX - drag.sx, dy = e.clientY - drag.sy; if (!drag.moved && Math.hypot(dx, dy) < 5) return;
+      if (!drag.moved) { drag.moved = true; drag.el.classList.add('drag'); }
+      e.preventDefault();
+      const [x, y] = lim(drag.el, drag.yd, drag.ox + dx / drag.W * 100, drag.oy + dy / drag.H * 100); setP(drag.el, x, y);
+    });
+    const end = e => {
+      if (!drag || e.pointerId !== drag.pid) return; const d = drag; drag = null; d.el.classList.remove('drag');
+      if (d.moved && e.type === 'pointerup') { ate = true; setTimeout(() => { ate = false; }, 60); call('move', `${d.id}:${pctOf(d.el, 'left')}:${pctOf(d.el, 'top')}`); }
+      else if (d.moved) setP(d.el, d.ox, d.oy);      // 취소되면 제자리
+    };
+    document.addEventListener('pointerup', end); document.addEventListener('pointercancel', end);
+    document.addEventListener('click', e => {
+      const yd = e.target.closest && e.target.closest('#fmYard.fmD'); if (!yd) return;
+      const el = e.target.closest('button.fmdeco');
+      if (el) { if (ate) { ate = false; return; } call('item', el.dataset.deco); return; }      // 누르기(Enter) = 고르기 → [빼기]로 포커스. 끈 뒤 따라오는 click 은 무시
+      if (!U.pick) return; const Y = yd.getBoundingClientRect();
+      call('put', `${U.pick}:${R.clampP((e.clientX - Y.left) / Y.width * 100)}:${R.clampP((e.clientY - Y.top) / Y.height * 100)}`);
+    });
+    document.addEventListener('keydown', e => {
+      const el = e.target.closest && e.target.closest('#fmYard.fmD button.fmdeco'); if (!el || e.altKey || e.ctrlKey || e.metaKey) return;
+      if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); clearTimeout(keyT); call('del', el.dataset.deco); return; }
+      const mv = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[e.key]; if (!mv) return;
+      e.preventDefault(); const s = e.shiftKey ? 10 : 2;
+      const [x, y] = lim(el, el.parentElement, pctOf(el, 'left') + mv[0] * s, pctOf(el, 'top') + mv[1] * s); setP(el, x, y);
+      const D = T.DECOR[el.dataset.k]; if (D) el.setAttribute('aria-label', `${D.name}, ${area(x, y)}`);
+      clearTimeout(keyT); keyEl = el; keyT = setTimeout(() => { if (keyEl && keyEl.isConnected) call('move', `${keyEl.dataset.deco}:${pctOf(keyEl, 'left')}:${pctOf(keyEl, 'top')}`); keyEl = null; }, 450);
+    });
+  }
   const CSS = `.fm{display:grid;gap:10px;--fm-soil:#8B5A2B;--fm-soil2:#A9713D;--fm-wet:#5B3A1E;--fm-ink:#fff;--fm-ripe:#F5C518;--fm-grass:#7CC46A}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .fm{--fm-soil:#6E4824;--fm-soil2:#84572D;--fm-wet:#3F2914;--fm-grass:#3E7A35}}
 :root[data-theme="dark"] .fm{--fm-soil:#6E4824;--fm-soil2:#84572D;--fm-wet:#3F2914;--fm-grass:#3E7A35}
 .fmhead{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;font-size:.95rem}.fmhead b{font-size:1.1rem}
 .fmtabs{justify-self:stretch;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}.fmtabs button{white-space:nowrap;padding-left:4px;padding-right:4px}
 .fmnote{margin:0;min-height:1.4em;font-weight:600;word-break:keep-all}
-.fmyard{display:grid;grid-template-columns:26px minmax(0,1fr) 26px;grid-template-rows:28px auto 28px;gap:4px;padding:6px;border-radius:14px;background:var(--fm-grass);max-width:420px;width:100%;margin:0 auto}
-.fmslot{display:grid;place-items:center;font-size:22px;line-height:1}.fm-tl{grid-area:1/1}.fm-t{grid-area:1/2}.fm-tr{grid-area:1/3}.fm-l{grid-area:2/1}.fm-r{grid-area:2/3}.fm-bl{grid-area:3/1}.fm-b{grid-area:3/2}.fm-br{grid-area:3/3}
-.fmfield{grid-area:2/2;display:grid;grid-template-columns:repeat(var(--c),minmax(0,1fr));gap:4px}
+.fmyard{position:relative;isolation:isolate;box-sizing:border-box;padding:66px 30px 40px;border-radius:14px;background:var(--fm-grass);max-width:420px;width:100%;margin:0 auto;overflow:hidden}
+.fmfield{position:relative;z-index:1;display:grid;grid-template-columns:repeat(var(--c),minmax(0,1fr));gap:4px}
+.fmdeco{--hw:19px;--hh:17px;position:absolute;left:clamp(var(--hw),var(--x),calc(100% - var(--hw)));top:clamp(var(--hh),var(--y),calc(100% - var(--hh)));z-index:0;transform:translate(-50%,-50%);font-size:22px;line-height:1;padding:0;margin:0;border:0;background:none;color:inherit;pointer-events:none;user-select:none;-webkit-user-select:none;white-space:nowrap}.fmdeco.big{font-size:min(58px,15vw);--hw:min(46px,12vw);--hh:min(35px,9.5vw)}
+.fmyard.fmD .fmfield{pointer-events:none;opacity:.55}.fmyard.fmD .fmdeco{z-index:2;pointer-events:auto;cursor:grab;touch-action:none;border-radius:10px;padding:3px;min-width:32px;min-height:32px;-webkit-touch-callout:none}
+.fmyard.fmD .fmdeco.on{box-shadow:0 0 0 3px #fff,0 0 0 5px var(--fm-a,#0E6B65);background:rgba(255,255,255,.35)}.fmyard.fmD .fmdeco.drag{cursor:grabbing;z-index:3;filter:drop-shadow(0 4px 4px rgba(0,0,0,.35))}
+.fmyard.fmD .fmdeco:focus-visible{outline:3px solid #fff;outline-offset:1px;box-shadow:0 0 0 6px var(--fm-a,#0E6B65)}.fmyard.picking{cursor:crosshair;box-shadow:0 0 0 3px var(--fm-a,#0E6B65) inset}
 .fmc{position:relative;aspect-ratio:1;min-width:0;min-height:52px;border:2px solid rgba(0,0,0,.25);border-radius:10px;background:repeating-linear-gradient(0deg,var(--fm-soil) 0 8px,var(--fm-soil2) 8px 10px);color:var(--fm-ink);display:grid;place-items:center;align-content:center;gap:0;padding:2px;cursor:pointer;overflow:hidden;font:inherit}
 .fmc.grow{background:repeating-linear-gradient(0deg,var(--fm-wet) 0 8px,var(--fm-soil) 8px 10px)}
 .fmc.ripe{border-color:var(--fm-ripe);box-shadow:0 0 0 2px var(--fm-ripe) inset}
@@ -2564,7 +2638,7 @@ const FARM = (() => {
 .fmbox{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding-top:8px;border-top:1px solid var(--fm-line,#D3E0DB)}
 @media (max-width:420px){.fmlist li{flex-wrap:wrap}.fmbt{flex-basis:100%}}`;
   if (typeof document !== 'undefined' && !document.getElementById('farmCss')) { const el = document.createElement('style'); el.id = 'farmCss'; el.textContent = CSS; document.head.appendChild(el); }
-  return { load: R.load, catchUp: R.catchUp, html, act, paint, focusSel, kick, summary: R.summary, U, R, T, CSS };
+  return { load: R.load, catchUp: R.catchUp, html, act, paint, focusSel, kick, summary: R.summary, hooks, U, R, T, CSS };
 })();
 /* FARM 끝 */
 /* ---------- 미니게임 ---------- */
@@ -2600,6 +2674,7 @@ function petAct(v, x) {
 function farmState() { const now = Date.now(), st = FARM.load((S.games || {}).farm, now); FARM.catchUp(st, now); return st; }
 const farmRipe = st => FARM.R.active(st).filter(i => FARM.R.ripe(st.cells[i])).length;
 function farmSaveQuiet(st) { docs.games = { ...S.games, kind: 'games', farm: JSON.parse(JSON.stringify(st)) }; S = build(docs); localSave(); }      /* 그리는 중 저장(다시 그리지 않음) */
+FARM.hooks.act = (v, x) => farmAct(v, x);      /* 꾸미기 끌기·화살표·마당 누르기(코어가 받음) */
 function farmAct(v, x) {
   const st = farmState(); if (FARM.act(st, v, Date.now(), x)) farmSaveQuiet(st); render();
   setTimeout(() => { const e = document.querySelector(FARM.focusSel(v, x)) || document.querySelector('#fmW [data-v="tab"][aria-pressed="true"]'); if (e) e.focus({ preventScroll: true }); }, 0);
@@ -3656,7 +3731,3 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) rend
 
 initStore();
 </script>
-<script>
-if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
-try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) {}
-</script></body></html>
