@@ -194,6 +194,7 @@ nav.tabs button[aria-current="page"]{color:var(--berry);background:var(--berry-b
 .lives{color:var(--berry);letter-spacing:2px}
 .ld{--ld-a:var(--mint);--ld-b:var(--berry);--ld-bg:var(--paper);--ld-dot:var(--line);--ld-ink:var(--ink);--ld-card:var(--card);--ld-line:var(--line);--ld-font:var(--display)}
 .mn{--mn-card:var(--card);--mn-ink:var(--ink);--mn-line:var(--line);--mn-a:var(--mint);--mn-on-a:var(--card);--mn-good:var(--mint);--mn-bad:var(--berry);--mn-font:var(--display)}      /* 지뢰찾기 색(코어 MineGame) */
+.cg{--cg-a:var(--berry);--cg-line:var(--line);--cg-card:var(--card);--cg-ink:var(--ink)}@media (max-width:959px){html.cg-on .wrap{padding-left:6px;padding-right:6px}html.cg-on #view>.card{padding:12px 6px}}      /* 카드놀이(코어 CardGame): 뒷면 = 앱 색, 폰 좌우 6px */
 @media (max-width:959px){html.dr-on .wrap{padding-left:6px;padding-right:6px}html.dr-on #view>.card.drcard{padding:10px 6px}html.dr-ed header.top{display:none}html.dr-ed .wrap{padding-top:8px}}@media (min-width:960px){html.dr-on .wrap{max-width:1180px}}      /* 그림판(코어 DrawPad): 폰은 그리는 동안 머리 숨기고 좌우 6px, PC 는 넓게 */
 @media (max-width:959px){html.mn-on .wrap{padding-left:6px;padding-right:6px}html.mn-on #view>.card{padding:12px 6px}}      /* 지뢰찾기: 폰에서 판을 크게(좌우 여백 6px) */
 .fm{--fm-a:var(--mint);--fm-line:var(--line)}@media (max-width:959px){html.fm-on .wrap{padding-left:6px;padding-right:6px}html.fm-on #view>.card{padding:12px 6px}}      /* 농장(코어 FarmGame): 폰에서 밭 칸을 크게 */
@@ -400,6 +401,7 @@ details.more summary{cursor:pointer;color:var(--soft);font-size:.9rem;padding:4p
   <symbol id="i-basket" viewBox="0 0 24 24"><path d="M3 10h18l-2 10H5z"/><path d="M8 10l3-6M16 10l-3-6M9 14v3M12 14v3M15 14v3"/></symbol>
   <symbol id="i-clip" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17.5" rx="2"/><path d="M9 2.5h6v3.5H9zM8.5 10.5h7M8.5 14h7M8.5 17.5h4"/></symbol>
   <symbol id="i-sprout" viewBox="0 0 24 24"><path d="M12 21v-9"/><path d="M12 12C12 8 9 5.5 4.5 5.5 4.5 9.5 7.5 12 12 12z"/><path d="M12 14c0-3.5 2.6-6 7-6 0 3.6-2.8 6-7 6z"/><path d="M6 21h12"/></symbol>
+  <symbol id="i-cards" viewBox="0 0 24 24"><rect x="3" y="5" width="11" height="15" rx="2" transform="rotate(-8 8.5 12.5)"/><rect x="10" y="4" width="11" height="15" rx="2"/><path d="M15.5 9.5c-1-1.4-3 0-1.6 1.7l1.6 1.8 1.6-1.8c1.4-1.7-.6-3.1-1.6-1.7z"/></symbol>
   <symbol id="i-mine" viewBox="0 0 24 24"><circle cx="12" cy="13" r="6"/><path d="M12 3v3M12 20v1M3 13h3M18 13h3M5.6 6.6l2.1 2.1M16.3 17.3l1.4 1.4M18.4 6.6l-2.1 2.1M7.7 17.3l-1.4 1.4"/><circle cx="10" cy="11" r="1.3"/></symbol>
   <symbol id="i-egg" viewBox="0 0 24 24"><path d="M12 3c-3.6 0-6.5 5.2-6.5 9.4A6.5 6.5 0 0 0 12 19.5a6.5 6.5 0 0 0 6.5-7.1C18.5 8.2 15.6 3 12 3z"/><path d="M8.5 12.5l2 1.5 1.5-2 1.5 2 2-1.5"/></symbol>
   <symbol id="i-land" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 12h6v-4h6v8h6M9 12v9"/><circle cx="15" cy="8" r="1.6" fill="currentColor" stroke="none"/></symbol>
@@ -428,7 +430,7 @@ details.more summary{cursor:pointer;color:var(--soft);font-size:.9rem;padding:4p
 </div></nav>
 
 <script>
-const APP_VER = '12-02 e';   // 고칠 때마다 바꿔서 핸드폰에 새 판이 왔는지 확인
+const APP_VER = '12-02 f';   // 고칠 때마다 바꿔서 핸드폰에 새 판이 왔는지 확인
 
 /* ---------- 날짜 ---------- */
 const pad = n => String(n).padStart(2, '0');
@@ -560,7 +562,7 @@ function render() {
 
   for (const [id, v] of Object.entries(keep)) { const i = document.getElementById(id); if (i && i.type !== 'hidden') i.value = v; }
   if (focusId) { const i = document.getElementById(focusId); if (i) { i.focus({ preventScroll: true }); if (sel && i.setSelectionRange) try { i.setSelectionRange(sel[0], sel[1]); } catch (e) {} } }
-  LAND.kick(); PIANO.kick(); ARROW.kick(); MINE.kick(); FARM.kick();          // 땅따먹기·피아노·화살표 톡톡 판을 새로 그렸으면 다시 그림(멈춘 판은 멈춘 채), 지뢰찾기는 폰 여백 표시만
+  LAND.kick(); PIANO.kick(); ARROW.kick(); MINE.kick(); FARM.kick(); CARD.kick();          // 땅따먹기·피아노·화살표 톡톡 판을 새로 그렸으면 다시 그림(멈춘 판은 멈춘 채), 지뢰찾기는 폰 여백 표시만
 }
 
 function msg(k) {
@@ -3247,7 +3249,7 @@ const DRAW = (() => {
 .drib:disabled{opacity:.35;cursor:default}
 .drib[aria-expanded="true"]{background:var(--dr-ink);color:var(--dr-card)}
 .drt[aria-pressed="true"]{background:var(--dr-a);color:var(--dr-on);border-color:var(--dr-a)}
-.drsave{display:inline-flex;align-items:center;gap:4px;min-height:40px;position:relative}
+.drsave{display:inline-flex;align-items:center;gap:4px;min-height:40px;position:relative;white-space:nowrap;padding-inline:10px}@media (max-width:340px){.drsave .dric{display:none}}
 .drsave.dirty::after{content:"";position:absolute;top:4px;right:4px;width:8px;height:8px;border-radius:50%;background:var(--sun,#F5C518);box-shadow:0 0 0 1.5px var(--dr-card)}
 .drmore{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.drmore .btn{display:inline-flex;align-items:center;gap:4px}
 .drzoom{width:auto;min-width:58px;padding:0 8px;font-size:.85rem;font-variant-numeric:tabular-nums}
@@ -3293,6 +3295,293 @@ const DRAW = (() => {
   return { kick, guard, dirty: () => P.dirty, P, W, H, _t: { undo, redo, save, openId, newPad, listPaint, layout, fitView, U, RD, get L() { return L; }, mode } };      // _t = 시험용
 })();
 /* DRAW 끝 */
+/* CARD 시작 — 원본 CardGame/data.js + rules.js + view.js, CardGame/build-card.js 로 넣음 */
+/* 카드놀이(클론다이크) 표 — 무늬·숫자·읽는 말. 카드 = 0~51 숫자(무늬 = c/13 의 몫, 숫자 = c%13+1).
+   CardGame/build-card.js 가 rules.js·view.js 와 함께 두 앱(BONA·jy) index.html 의 'CARD 시작~끝' 사이에 넣음. */
+const CARD_DATA = (() => {
+  const SUITS = [{ k: 'S', s: '♠', name: '스페이드', red: false }, { k: 'H', s: '♥', name: '하트', red: true }, { k: 'D', s: '♦', name: '다이아', red: true }, { k: 'C', s: '♣', name: '클로버', red: false }];
+  const RANKS = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
+  const RANK_SAY = ['에이스', '2', '3', '4', '5', '6', '7', '8', '9', '10', '잭', '퀸', '킹'];
+  const COLS = ['첫째', '둘째', '셋째', '넷째', '다섯째', '여섯째', '일곱째'];
+  const suit = c => Math.floor(c / 13), rank = c => c % 13 + 1, red = c => SUITS[suit(c)].red;
+  const say = c => `${red(c) ? '빨강' : '검정'} ${SUITS[suit(c)].name} ${RANK_SAY[rank(c) - 1]}`;
+  return { SUITS, RANKS, RANK_SAY, COLS, suit, rank, red, say };
+})();
+/* 클론다이크 규칙(화면 없음) — 표 = CARD_DATA(data.js).
+   판 G = { seed, draw(1|3), stock[](끝이 맨 위), waste[](끝이 맨 위), found[4][](무늬 순서 ♠♥♦♣ 자리), tab[7][], dn[7](줄마다 뒷면 장수 = 앞쪽 dn 장),
+            moves, t0(첫 움직임 시각), t1(이긴 시각), won, hist[](되돌리기용 이전 판 글), passes(더미 다시 돌린 번) }
+   자리 이름: 'k' 남은 더미, 'w' 버림 더미 맨 위, 'f0'~'f3' 모으는 자리, 't3' 넷째 줄, 't3:5' 넷째 줄 6번째 카드(위에서부터 0) 와 그 아래 전부. 'f' = 무늬에 맞는 모으는 자리. */
+const CARD_RULES = (() => {
+  const D = CARD_DATA;
+  function rng(seed) { let a = seed >>> 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  function deal(seed, draw) {
+    const r = rng(seed), d = [...Array(52).keys()];
+    for (let i = 51; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [d[i], d[j]] = [d[j], d[i]]; }
+    const tab = [], dn = []; let k = 0;
+    for (let i = 0; i < 7; i++) { tab.push(d.slice(k, k + i + 1)); k += i + 1; dn.push(i); }
+    return { v: 1, seed: seed >>> 0, draw: draw === 3 ? 3 : 1, stock: d.slice(k), waste: [], found: [[], [], [], []], tab, dn, moves: 0, t0: 0, t1: 0, won: false, hist: [], passes: 0 };
+  }
+  const top = a => a[a.length - 1];
+  const fits = (c, under) => under == null ? D.rank(c) === 13 : D.red(c) !== D.red(under) && D.rank(c) === D.rank(under) - 1;      // 줄: 빨강·검정 번갈아 한 단계 낮게, 빈 줄은 K
+  const toF = (G, c) => G.found[D.suit(c)].length === D.rank(c) - 1;      // 모으는 자리: 같은 무늬 A 부터 차례로
+  const snap = G => JSON.stringify({ stock: G.stock, waste: G.waste, found: G.found, tab: G.tab, dn: G.dn, moves: G.moves, passes: G.passes });
+  function push(G, now) { G.hist.push(snap(G)); if (G.hist.length > 400) G.hist.shift(); if (!G.t0) G.t0 = now || Date.now(); }
+  function undo(G) { if (G.won || !G.hist.length) return false; Object.assign(G, JSON.parse(G.hist.pop())); return true; }
+  function draw(G, now, n) {      // 남은 더미 누르기: 1장 또는 3장 버림 더미로, 비었으면 다시 돌림(제한 없음)
+    if (G.won) return [false, ''];
+    if (!G.stock.length && !G.waste.length) return [false, '남은 카드가 없어요'];
+    push(G, now); G.moves++;
+    if (!G.stock.length) { G.stock = G.waste.reverse(); G.waste = []; G.passes++; return [true, '더미를 다시 뒤집어 놓았어요']; }
+    const m = Math.min(n || G.draw, G.stock.length); for (let i = 0; i < m; i++) G.waste.push(G.stock.pop());
+    return [true, ''];
+  }
+  function parse(src) { if (src[0] !== 't') return null; const [i, k] = src.slice(1).split(':').map(Number); return { i, k }; }
+  function cardsOf(G, src) {
+    if (src === 'w') return G.waste.length ? [top(G.waste)] : null;
+    if (src[0] === 'f') { const f = G.found[+src[1]]; return f && f.length ? [top(f)] : null; }
+    const p = parse(src); if (!p || isNaN(p.k)) return null; const col = G.tab[p.i];
+    return col && p.k >= G.dn[p.i] && p.k < col.length ? col.slice(p.k) : null;
+  }
+  const canPick = (G, src) => !G.won && !!cardsOf(G, src);
+  function canMove(G, src, dst) {
+    const cs = cardsOf(G, src); if (!cs || G.won || !dst) return false;
+    if (dst[0] === 'f') { if (cs.length !== 1 || src[0] === 'f') return false; if (dst.length > 1 && +dst.slice(1) !== D.suit(cs[0])) return false; return toF(G, cs[0]); }
+    if (dst[0] !== 't') return false;
+    const i = +dst.slice(1).split(':')[0]; if (!(i >= 0 && i < 7)) return false; const p = parse(src); if (p && p.i === i) return false;
+    return fits(cs[0], top(G.tab[i]));
+  }
+  function move(G, src, dst, now) {
+    if (!canMove(G, src, dst)) return [false, '여기엔 못 놓아요'];
+    const cs = cardsOf(G, src); push(G, now);
+    if (src === 'w') G.waste.pop(); else if (src[0] === 'f') G.found[+src[1]].pop();
+    else { const p = parse(src); G.tab[p.i].splice(p.k); const n = G.tab[p.i].length; if (n && G.dn[p.i] >= n) G.dn[p.i] = n - 1; if (!n) G.dn[p.i] = 0; }      // 줄 맨 아래가 뒷면이면 저절로 뒤집음
+    if (dst[0] === 'f') G.found[D.suit(cs[0])].push(cs[0]); else G.tab[+dst.slice(1).split(':')[0]].push(...cs);
+    G.moves++;
+    if (G.found.every(f => f.length === 13)) { G.won = true; G.t1 = now || Date.now(); }
+    return [true, ''];
+  }
+  const allUp = G => G.dn.every(n => n === 0);      // 줄에 뒷면 카드가 없으면 [자동 완성]
+  function autoStep(G, now) {      // 자동 완성 한 걸음: 모을 수 있는 카드 → 없으면 더미를 1장씩(3장 판이어도, 끝이 꼭 나게)
+    const srcs = ['w', ...G.tab.map((c, i) => c.length ? `t${i}:${c.length - 1}` : '').filter(Boolean)];
+    for (const s of srcs) if (canMove(G, s, 'f')) return move(G, s, 'f', now)[0];
+    if (G.stock.length || G.waste.length) return draw(G, now, 1)[0];
+    return false;
+  }
+  const sec = (G, now) => G.t0 ? Math.max(0, Math.floor(((G.won ? G.t1 : now) - G.t0) / 1000)) : 0;
+  const tm = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+  return { rng, deal, top, fits, toF, cardsOf, canPick, canMove, move, draw, undo, allUp, autoStep, sec, tm };
+})();
+/* 카드놀이(클론다이크) 화면·끌기·키보드·CSS — 규칙 = CARD_RULES(rules.js), 표 = CARD_DATA(data.js). 두 앱 공통.
+   앱이 할 일: G = CARD.newGame() → 화면에 CARD.html(G) → 그린 뒤 CARD.start(G, { onEnd(G), best() }) (다시 그려도 같은 G 로 다시 부름), 나갈 때 CARD.stop().
+   판 안 누르기·끌기·키보드는 코어가 document 에서 받아 #cgW 안만 다시 그림(앱 전체를 다시 그리지 않음 → 스크롤 그대로). 단추는 data-cg(앱 data-act 와 안 겹침).
+   이기면 hooks.onEnd(G) 한 번(앱이 기록 저장, 최고 기록이면 G.newBest = true) → 판 위에 축하. [새 판]·1장/3장 바꾸기는 코어가 같은 G 를 새 판으로. */
+const CARD = (() => {
+  const D = CARD_DATA, R = CARD_RULES, LSK = 'card.draw';
+  let cur = null, hooks = {}, sel = '', foc = '', tick = null, auto = null, drag = null, ate = false, last = { k: '', t: 0 }, note = '', M = { cw: 48, gap: 4, maxH: 520 };
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const drawPref = () => { try { return +localStorage.getItem(LSK) === 3 ? 3 : 1; } catch (e) { return 1; } };
+  function newGame(draw, seed) { return R.deal(seed == null ? (Math.random() * 4294967296) >>> 0 : seed, draw || drawPref()); }
+  function reset(G, draw) { const N = newGame(draw || G.draw); for (const k of Object.keys(G)) delete G[k]; Object.assign(G, N); sel = ''; note = ''; foc = 'k'; }
+  const running = G => !!(G && G.t0 && !G.won);
+  const idOf = k => 'cg-' + k.replace(':', '-');
+  /* ---------- 그리기 ---------- */
+  const face = c => `<span class="cgr">${D.RANKS[D.rank(c) - 1]}<i>${D.SUITS[D.suit(c)].s}</i></span><span class="cgbig" aria-hidden="true">${D.SUITS[D.suit(c)].s}</span>`;
+  const col = c => D.red(c) ? 'red' : 'blk';
+  function dstOf(k) { if (!k) return ''; if (k[0] === 'f') return k; if (k[0] === 't') return 't' + k.slice(1).split(':')[0]; return ''; }
+  const okCls = k => sel && R.canMove(cur, sel, dstOf(k)) ? ' cgok' : '';
+  function offs(G, i) {      // 줄 안 카드 높이 자리: 뒷면은 좁게, 앞면은 숫자·무늬 줄이 보이게. 길면 maxH 안에 들도록 앞면 간격을 줄임
+    const cw = M.cw, ch = cw * 1.42, n = G.tab[i].length, dn = G.dn[i], od = Math.max(5, cw * 0.17); let ou = cw * 0.5;
+    const need = () => dn * od + Math.max(0, n - dn - 1) * ou + ch;
+    if (n - dn > 1 && need() > M.maxH) ou = Math.max(cw * 0.43, (M.maxH - ch - dn * od) / (n - dn - 1));
+    const y = []; let t = 0; for (let k = 0; k < n; k++) { y.push(t); t += k < dn ? od : ou; } return { y, h: (n ? y[n - 1] : 0) + ch };
+  }
+  function body(G) {
+    const cw = M.cw, s = R.sec(G, Date.now()), fd = G.found;
+    const k = G.stock.length ? `<span class="cgback" aria-hidden="true"></span><b class="cgn">${G.stock.length}</b>` : `<span class="cgre" aria-hidden="true">↻</span>`;
+    const wn = G.draw === 3 ? Math.min(3, G.waste.length) : Math.min(1, G.waste.length), ws = G.waste.slice(G.waste.length - wn);
+    const waste = ws.map((c, j) => j === ws.length - 1
+      ? `<button type="button" class="cgc ${col(c)}${sel === 'w' ? ' sel' : ''}" id="cg-w" data-cg="c" data-k="w" style="left:${j * cw * 0.32}px" aria-label="버림 더미 맨 위 ${D.say(c)}${sel === 'w' ? ', 골랐어요' : ''}">${face(c)}</button>`
+      : `<span class="cgc ${col(c)}" style="left:${j * cw * 0.32}px" aria-hidden="true">${face(c)}</span>`).join('');
+    const fnd = fd.map((f, i) => { const S = D.SUITS[i], t = R.top(f), kk = 'f' + i;
+      return `<button type="button" class="cgslot cgf${t != null ? ' cgc ' + col(t) : ''}${sel === kk ? ' sel' : ''}${okCls(kk)}" id="${idOf(kk)}" data-cg="c" data-k="${kk}" aria-label="모으는 자리 ${S.name}, ${f.length}장${t != null ? ', 맨 위 ' + D.say(t) : ''}">${t != null ? face(t) : `<span class="cgghost" aria-hidden="true">${S.s}</span>`}</button>`; }).join('');
+    const cols = G.tab.map((c, i) => { const o = offs(G, i), nm = D.COLS[i] + ' 줄', tk = 't' + i;
+      const cards = c.map((x, j) => { if (j < G.dn[i]) return `<span class="cgc cgdown" style="top:${o.y[j]}px" aria-hidden="true"><span class="cgback"></span></span>`;
+        const kk = `t${i}:${j}`, pos = j === c.length - 1 ? '맨 아래' : `위에서 ${j - G.dn[i] + 1}번째`, on = sel && sel[0] === 't' && sel.split(':')[0] === tk && j >= +sel.split(':')[1];
+        return `<button type="button" class="cgc ${col(x)}${on ? ' sel' : ''}${j === c.length - 1 ? okCls(kk) : ''}" id="${idOf(kk)}" data-cg="c" data-k="${kk}" style="top:${o.y[j]}px" aria-label="${nm} ${pos} ${D.say(x)}${j < c.length - 1 ? `, 아래로 ${c.length - 1 - j}장 더` : ''}${on && j === +sel.split(':')[1] ? ', 골랐어요' : ''}">${face(x)}</button>`; }).join('');
+      return `<div class="cgcol" data-k="${tk}" style="height:${Math.max(o.h, cw * 1.42)}px">${c.length ? '' : `<button type="button" class="cgslot cgempty${okCls(tk)}" id="${idOf(tk)}" data-cg="c" data-k="${tk}" aria-label="${nm} 빈 자리${sel ? ', 킹만 놓을 수 있어요' : ''}"><span class="cgghost" aria-hidden="true">K</span></button>`}${cards}</div>`; }).join('');
+    const best = hooks.best ? hooks.best() : '';
+    return `<div class="cgbar"><span class="cgst" aria-live="off"><span>⏱ <b class="num" id="cgT">${R.tm(s)}</b></span><span><b class="num" id="cgM">${G.moves}</b>수</span></span>
+        <div class="seg cgseg" role="group" aria-label="몇 장씩 뒤집기"><button type="button" data-cg="mode" data-v="1" aria-pressed="${G.draw === 1}">1장</button><button type="button" data-cg="mode" data-v="3" aria-pressed="${G.draw === 3}">3장</button></div>
+        <span class="cgbt"><button type="button" class="btn ghost sm" data-cg="undo" ${G.hist.length && !G.won ? '' : 'disabled'}>되돌리기</button><button type="button" class="btn ghost sm" data-cg="new">새 판</button></span></div>
+      <div class="cgboard" style="--cw:${cw}px;--gap:${M.gap}px">
+        <div class="cgrow"><button type="button" class="cgslot cgk${G.stock.length ? '' : ' cgemp'}" id="cg-k" data-cg="c" data-k="k" aria-label="남은 카드 더미 ${G.stock.length}장, ${G.stock.length ? `누르면 ${G.draw}장 뒤집기` : G.waste.length ? '누르면 버림 더미를 다시 뒤집어 놓기' : '비었어요'}">${k}</button>
+          <div class="cgwaste${G.draw === 3 ? ' w3' : ''}">${waste || '<span class="cgslot cgph" aria-hidden="true"></span>'}</div>${G.draw === 3 ? '' : '<span aria-hidden="true"></span>'}${fnd}</div>
+        <div class="cgtab">${cols}</div>
+        ${R.allUp(G) && !G.won ? `<button type="button" class="btn cgauto" data-cg="auto"${auto ? ' disabled' : ''}>⚡ 자동 완성</button>` : ''}
+        ${G.won ? `<div class="cgwin" role="alert"><div class="cgfx" aria-hidden="true">${Array.from({ length: 18 }, (_, i) => `<i style="--x:${(i * 53) % 100}%;--d:${(i % 6) * 0.25}s;--r:${(i * 37) % 360}deg">${D.SUITS[i % 4].s}</i>`).join('')}</div>
+          <p class="cgwt">🎉 다 모았어요!</p><p>${R.tm(R.sec(G))} · ${G.moves}수${G.newBest ? ' · <b>최고 기록이에요!</b>' : ''}</p><button type="button" class="btn" data-cg="new" id="cgAgain">새 판</button></div>` : ''}
+      </div>
+      <p class="cgmsg" id="cgMsg" role="status" aria-live="polite">${esc(note)}</p>
+      ${best ? `<p class="note cgbest">${esc(best)}</p>` : ''}`;
+  }
+  function html(G) { if (!G) return ''; return `<div class="cg" id="cgW">${body(G)}</div>`; }
+  function paint() {
+    const W = document.getElementById('cgW'); if (!W || !cur) return;
+    const a = document.activeElement, had = a && W.contains(a); if (had && a.dataset.k) foc = a.dataset.k; else if (had && a.dataset.cg) foc = '@' + a.dataset.cg + (a.dataset.v || '');
+    W.innerHTML = body(cur);
+    if (had) { const e = foc[0] === '@' ? W.querySelector(`[data-cg="${foc.slice(1).replace(/\d$/, '')}"]${/\d$/.test(foc) ? `[data-v="${foc.slice(-1)}"]` : ''}`) : document.getElementById(idOf(foc)); (e && !e.disabled ? e : W.querySelector('#cg-k')).focus({ preventScroll: true }); }
+  }
+  function fit() {      // 카드 폭 = 판 폭 ÷ 7(최대 104px), 줄 높이 한도 = 아래 메뉴 위까지
+    const W = document.getElementById('cgW'); if (!W) return false;
+    const w = W.clientWidth, gap = w < 420 ? 3 : 8, cw = Math.max(36, Math.min(104, Math.floor((w - gap * 6) / 7)));
+    const nav = document.querySelector('nav.tabs'), nb = nav && getComputedStyle(nav).display !== 'none' && nav.getBoundingClientRect().top > innerHeight / 2 ? nav.getBoundingClientRect().top : innerHeight;
+    const tb = W.querySelector('.cgtab'), top = tb ? tb.getBoundingClientRect().top + scrollY : 300;
+    const maxH = Math.max(cw * 1.42 * 3, nb - top - 70);
+    const ch = cw !== M.cw || gap !== M.gap || Math.abs(maxH - M.maxH) > 8; M = { cw, gap, maxH }; return ch;
+  }
+  /* ---------- 움직이기 ---------- */
+  function say(t) { note = t || ''; }
+  function done() {
+    if (cur.won && !cur.ended) { cur.ended = true; sel = ''; note = ''; if (hooks.onEnd) hooks.onEnd(cur); foc = '@new'; }
+    paint(); if (cur.won) { const b = document.getElementById('cgAgain'); if (b && document.activeElement && document.getElementById('cgW').contains(document.activeElement)) b.focus({ preventScroll: true }); }
+  }
+  function tryMove(src, dst) { const [ok, m] = R.move(cur, src, dst, Date.now()); sel = ''; say(ok ? '' : m); return ok; }
+  function tap(k) {
+    if (!cur || cur.won || auto) return;
+    const now = Date.now(), dbl = last.k === k && now - last.t < 380; last = { k, t: dbl ? 0 : now };
+    if (k === 'k') { sel = ''; const [, m] = R.draw(cur, now); say(m); foc = 'k'; done(); return; }
+    if (dbl && k !== 'k' && k[0] !== 'f') { const src = k[0] === 't' && !k.includes(':') ? '' : k; if (src && R.canMove(cur, src, 'f')) { tryMove(src, 'f'); foc = k; done(); return; } }      // 두 번 누르기 → 모으는 자리
+    if (sel) {
+      if (sel === k) { sel = ''; say(''); done(); return; }
+      const dst = dstOf(k);
+      if (dst && R.canMove(cur, sel, dst)) { tryMove(sel, dst); foc = k[0] === 't' ? lastKey(+k.slice(1).split(':')[0]) : k; done(); return; }
+      if (R.canPick(cur, k)) { sel = k; say(''); done(); return; }
+      sel = ''; say('여기엔 못 놓아요'); done(); return;
+    }
+    if (R.canPick(cur, k)) { sel = k; say('놓을 곳을 눌러요 (두 번 누르면 모으는 자리로)'); done(); return; }
+    say(k[0] === 'f' ? '모으는 자리가 비었어요' : ''); done();
+  }
+  const lastKey = i => { const c = cur.tab[i]; return c.length ? `t${i}:${c.length - 1}` : 't' + i; };
+  function runAuto() {
+    if (auto || !cur || cur.won) return; sel = ''; let n = 0;
+    const step = () => { if (!cur || cur.won || n++ > 600 || !R.autoStep(cur, Date.now())) { auto = null; done(); return; } paint(); auto = setTimeout(step, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 55); };
+    auto = setTimeout(step, 0); paint();
+  }
+  function cmd(c, v) {
+    if (!cur || auto) return;
+    if (c === 'undo') { if (R.undo(cur)) { sel = ''; say('되돌렸어요'); } done(); return; }
+    if (c === 'auto') { runAuto(); return; }
+    if (c === 'new' || c === 'mode') {
+      const b = document.querySelector(`#cgW [data-cg="${c}"]${v ? `[data-v="${v}"]` : ''}`), d = c === 'mode' ? +v : cur.draw;
+      if (c === 'mode' && d === cur.draw) return;
+      if (cur.moves && !cur.won && b && !b.dataset.armed) { b.dataset.armed = '1'; b.classList.add('armed'); const t = b.textContent; b.textContent = c === 'new' ? '한 번 더 누르면 새 판' : `${d}장으로 새 판?`; setTimeout(() => { if (b.isConnected) { delete b.dataset.armed; b.classList.remove('armed'); b.textContent = t; } }, 3000); return; }
+      if (c === 'mode') { try { localStorage.setItem(LSK, String(d)); } catch (e) { } }
+      reset(cur, d); say(c === 'mode' ? `${d}장씩 뒤집는 새 판이에요` : '새 판이에요'); foc = c === 'mode' ? '@mode' + d : 'k'; if (hooks.onNew) hooks.onNew(cur); paint();
+    }
+  }
+  /* ---------- 끌기 ---------- */
+  function ghostOf(src) {
+    const W = document.getElementById('cgW'), g = document.createElement('div'); g.className = 'cg cgghostdrag'; g.style.setProperty('--cw', M.cw + 'px');
+    let els = []; if (src[0] === 't') { const [i, k] = src.slice(1).split(':').map(Number); for (let j = k; j < cur.tab[i].length; j++) els.push(document.getElementById(idOf(`t${i}:${j}`))); } else els = [document.getElementById(idOf(src))];
+    const r0 = els[0].getBoundingClientRect(); els.forEach(e => { const r = e.getBoundingClientRect(), c = e.cloneNode(true); c.removeAttribute('id'); c.className = e.className.replace(/\b(sel|cgok|cgslot|cgf)\b/g, '') + ' cgc'; Object.assign(c.style, { position: 'absolute', left: '0px', top: r.top - r0.top + 'px', width: M.cw + 'px' }); g.appendChild(c); e.classList.add('lift'); });
+    W.appendChild(g); return { g, ox: r0.left, oy: r0.top };
+  }
+  if (typeof document !== 'undefined') {
+    document.addEventListener('click', e => {
+      const b = e.target.closest && e.target.closest('#cgW [data-cg]'); if (!b) return;
+      if (ate) { ate = false; return; }
+      if (b.dataset.cg === 'c') tap(b.dataset.k); else cmd(b.dataset.cg, b.dataset.v);
+    });
+    document.addEventListener('pointerdown', e => {
+      const b = e.target.closest && e.target.closest('#cgW [data-cg="c"]'); if (!b || e.button > 0 || !cur || cur.won || auto) return;
+      const k = b.dataset.k; if (k === 'k' || !R.canPick(cur, k)) return;
+      drag = { k, x: e.clientX, y: e.clientY, pid: e.pointerId, on: false }; ate = false;
+    });
+    document.addEventListener('pointermove', e => {
+      if (!drag || e.pointerId !== drag.pid) return;
+      if (!drag.on) { if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 7) return; drag.on = true; Object.assign(drag, ghostOf(drag.k)); }
+      e.preventDefault(); drag.g.style.transform = `translate(${drag.ox + e.clientX - drag.x}px,${drag.oy + e.clientY - drag.y}px)`;
+    }, { passive: false });
+    const end = e => {
+      if (!drag || e.pointerId !== drag.pid) return; const d = drag; drag = null; if (!d.on) return;
+      d.g.remove(); ate = true; setTimeout(() => { ate = false; }, 80);
+      if (e.type !== 'pointerup') { done(); return; }
+      const t = document.elementFromPoint(e.clientX, e.clientY), p = t && t.closest && t.closest('#cgW [data-k]'), dst = p ? dstOf(p.dataset.k) : '';
+      if (dst && R.canMove(cur, d.k, dst)) { tryMove(d.k, dst); foc = dst[0] === 't' ? lastKey(+dst.slice(1)) : dst; } else if (dst) say('여기엔 못 놓아요');
+      sel = ''; done();
+    };
+    document.addEventListener('pointerup', end); document.addEventListener('pointercancel', end);
+    document.addEventListener('keydown', e => {      // 화살표: 위 줄(더미·버림·모으는 자리 4) ↔ 아래 일곱 줄, 줄 안은 위아래로 앞면 카드
+      const a = e.target.closest && e.target.closest('#cgW [data-k]'); if (!a || !cur || e.altKey || e.ctrlKey || e.metaKey) return;
+      if (e.key === 'Escape' && sel) { e.preventDefault(); sel = ''; say('고르기를 그만뒀어요'); paint(); return; }
+      const mv = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (!mv) return; e.preventDefault();
+      const k = a.dataset.k, TOP = ['k', 'w', 'f0', 'f1', 'f2', 'f3'], TC = [0, 1, 3, 4, 5, 6], wk = () => cur.waste.length ? 'w' : 'k';
+      const colTo = i => { const c = cur.tab[i]; return c.length ? `t${i}:${c.length - 1}` : 't' + i; };
+      let n = '';
+      if (k[0] !== 't') { const i = TOP.indexOf(k);
+        if (mv[0]) { let j = i + mv[0]; if (TOP[j] === 'w' && !cur.waste.length) j += mv[0]; n = TOP[Math.max(0, Math.min(5, j))]; }
+        else if (mv[1] > 0) { const c = TC[i]; const col = cur.tab[c]; n = col.length ? `t${c}:${Math.max(cur.dn[c], col.length - 1)}` : 't' + c; } }
+      else { const [ci, kk] = k.slice(1).split(':'), i = +ci, j = kk == null ? -1 : +kk;
+        if (mv[0]) n = colTo(Math.max(0, Math.min(6, i + mv[0])));
+        else if (mv[1] < 0) { n = j > cur.dn[i] ? `t${i}:${j - 1}` : (() => { const t = TOP[TC.reduce((b, c, x) => Math.abs(c - i) < Math.abs(TC[b] - i) ? x : b, 0)]; return t === 'w' ? wk() : t; })(); }
+        else if (j >= 0 && j < cur.tab[i].length - 1) n = `t${i}:${j + 1}`; }
+      const el = n && document.getElementById(idOf(n)); if (el) { foc = n; el.focus(); }
+    });
+  }
+  /* ---------- 앱과 잇기 ---------- */
+  function start(G, h) {
+    cur = G; hooks = h || {}; if (fit()) paint();
+    if (!tick) tick = setInterval(() => { if (!cur || !document.getElementById('cgW')) return; const T = document.getElementById('cgT'); if (T && running(cur)) T.textContent = R.tm(R.sec(cur, Date.now())); }, 1000);
+    mark();
+  }
+  function stop() { if (auto) { clearTimeout(auto); auto = null; } if (drag && drag.g) drag.g.remove(); drag = null; sel = ''; mark(); }
+  function mark() { if (typeof document !== 'undefined') document.documentElement.classList.toggle('cg-on', !!document.getElementById('cgW')); }
+  function kick() { mark(); if (cur && document.getElementById('cgW') && fit()) paint(); }
+  if (typeof window !== 'undefined') addEventListener('resize', () => { if (cur && document.getElementById('cgW') && fit()) paint(); });
+  const CSS = `
+.cg{--cg-a:var(--accent,#0E6B65);--cg-face:#FFFDF8;--cg-red:#C62828;--cg-blk:#1F2A37;--cg-line:var(--line,#ccc);--cg-ink:var(--ink,#222);--cg-card:var(--card,var(--surface,#fff));--cg-sel:#F5B800;--cg-font:var(--display,inherit);display:grid;gap:8px;min-width:0;position:relative}
+.cgbar{display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap;justify-content:space-between}
+.cgst{display:flex;gap:12px;font-size:.95rem}.cgst b{font-size:1.05rem}
+.cgseg{flex:none}.cgseg button{min-height:36px;padding:4px 12px;white-space:nowrap}
+.cgbt{display:flex;gap:6px}.cgbt .btn.armed,.cgseg button.armed{background:var(--cg-red);color:#fff}
+.cgboard{position:relative;display:grid;gap:calc(var(--gap) * 2.5);min-width:0;user-select:none;-webkit-user-select:none}
+.cgrow,.cgtab{display:grid;grid-template-columns:repeat(7,var(--cw));gap:var(--gap);justify-content:center;align-items:start}
+.cgslot{width:var(--cw);height:calc(var(--cw) * 1.42);border-radius:calc(var(--cw) * .12);border:2px dashed var(--cg-line);background:transparent;padding:0;display:grid;place-items:center;position:relative;color:var(--cg-ink);font:inherit}
+.cgghost{font-size:calc(var(--cw) * .5);opacity:.35;line-height:1}
+.cgk{border-style:solid;border-color:transparent}.cgk.cgemp{border:2px dashed var(--cg-line)}
+.cgre{font-size:calc(var(--cw) * .5);opacity:.6}
+.cgn{position:absolute;right:3px;bottom:2px;font-size:.72rem;background:var(--cg-card);color:var(--cg-ink);border-radius:6px;padding:0 4px;line-height:1.4}
+.cgwaste{position:relative;height:calc(var(--cw) * 1.42);width:var(--cw)}.cgwaste.w3{grid-column:span 2;width:auto}
+.cgwaste .cgc{position:absolute;top:0}
+.cgcol{position:relative;width:var(--cw);min-height:calc(var(--cw) * 1.42)}
+.cgcol>.cgc{position:absolute;left:0}
+.cgc{width:var(--cw);height:calc(var(--cw) * 1.42);border-radius:calc(var(--cw) * .12);background:var(--cg-face);border:1.5px solid rgba(0,0,0,.28);box-shadow:0 1px 2px rgba(0,0,0,.18);padding:0;margin:0;display:block;text-align:left;font:inherit;overflow:hidden;touch-action:none;color:var(--cg-blk)}
+.cgc.red{color:var(--cg-red)}
+.cgr{position:absolute;left:calc(var(--cw) * .07);top:calc(var(--cw) * .03);font:800 calc(var(--cw) * .36)/1.05 var(--cg-font);letter-spacing:-.04em;white-space:nowrap}
+.cgr i{font-style:normal;font-size:.92em;margin-left:1px}
+.cgbig{position:absolute;right:calc(var(--cw) * .08);bottom:calc(var(--cw) * .04);font-size:calc(var(--cw) * .62);line-height:1}
+.cgdown,.cgk .cgback{border-color:rgba(0,0,0,.25)}
+.cgback{position:absolute;inset:0;border-radius:inherit;background:radial-gradient(circle,rgba(255,255,255,.55) 0 14%,transparent 15%) 0 0/calc(var(--cw) * .34) calc(var(--cw) * .34),var(--cg-a);box-shadow:inset 0 0 0 calc(var(--cw) * .06) rgba(255,255,255,.75)}
+.cgk .cgback{width:var(--cw);height:calc(var(--cw) * 1.42)}
+.cgc.sel{outline:3px solid var(--cg-sel);outline-offset:-1px;z-index:2}
+.cgok{box-shadow:0 0 0 3px var(--cg-a)}
+.cgc.lift{opacity:.3}
+.cgghostdrag{position:fixed;left:0;top:0;z-index:60;pointer-events:none;display:block}.cgghostdrag .cgc{box-shadow:0 8px 20px rgba(0,0,0,.3)}
+.cgauto{justify-self:center}
+.cgmsg{margin:0;min-height:1.5em;line-height:1.5;text-align:center;font-weight:600}
+.cgbest{text-align:center}
+.cgwin{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:6px;text-align:center;background:color-mix(in srgb,var(--cg-card) 82%,transparent);border-radius:14px;overflow:hidden;z-index:5}
+.cgwin p{margin:0;position:relative;z-index:1;background:var(--cg-card);border-radius:10px;padding:2px 10px}.cgwin .btn{position:relative;z-index:1}.cgwt{font:800 1.6rem/1.2 var(--cg-font)}
+.cgfx{position:absolute;inset:0;opacity:.5}
+.cgfx i{position:absolute;top:-10%;left:var(--x);font-style:normal;font-size:1.6rem;color:var(--cg-a);animation:cgfall 2.6s var(--d) ease-in infinite;transform:rotate(var(--r))}
+.cgfx i:nth-child(odd){color:var(--cg-red)}
+@keyframes cgfall{to{top:105%;transform:rotate(calc(var(--r) + 300deg))}}
+@media (prefers-reduced-motion:reduce){.cgfx i{animation:none;display:none}}
+`;
+  if (typeof document !== 'undefined' && !document.getElementById('cardCss')) { const el = document.createElement('style'); el.id = 'cardCss'; el.textContent = CSS; document.head.appendChild(el); }
+  return { newGame, html, start, stop, kick, running, reset, paint, R, D, _sel: () => sel };
+})();
+/* CARD 끝 */
 /* ---------- 미니게임 ---------- */
 const MEMO_ICONS = ['tooth', 'book', 'pencil', 'bag', 'clock', 'heart', 'music', 'run'];
 const MATH_SEC = 60, WHACK_SEC = 30;
@@ -3308,6 +3597,7 @@ const GAMES = {      /* 12-02 농장·키우기를 목록 맨 위에(사용자 �
   land: { name: '땅따먹기', ic: 'land', desc: '땅을 차지하면 숨은 그림이 보여요 · 누르고 있는 동안 움직여요', unit: '점' },
   piano: { name: '피아노', ic: 'piano', desc: '북 박자에 맞춰 건반 콕!', unit: '점', lv: true },
   arrow: { name: '화살표 톡톡', ic: 'arrow', desc: '박자에 맞춰 9칸 화살표 톡!', unit: '점', lv: true },
+  card: { name: '카드놀이', ic: 'cards', desc: '같은 무늬를 A부터 K까지 모아요 · 끌거나 눌러서 옮기기', unit: '', card: true },
   mine: { name: '지뢰찾기', ic: 'mine', desc: '숫자를 보고 지뢰를 피해 칸을 다 열기 · 길게 누르면 깃발', unit: '초', mine: true },
 };
 /* 키우기 (코어 = PET, 원본 PetGame/pet.js): 상태는 games 문서 pet(백업에 같이 들어감). 실제 시간으로 흐르고 열 때 지난 시간만큼 한 번에 계산 */
@@ -3389,6 +3679,7 @@ setInterval(() => {
   const g = UI.game; if (!g || g.over || document.hidden || UI.tab !== 'game') return;
   if (g.type === 'pet' || g.type === 'farm') return;                // 키우기·농장: 게임 시간에 안 셈(12-01 b, 12-02)
   if (g.type === 'land' && !LAND.running(g.L)) return;            // 땅따먹기: 고르는 화면·멈춤 동안은 안 셈
+  if (g.type === 'card' && !CARD.running(g.C)) return;             // 카드놀이: 첫 움직임 전·이긴 판은 안 셈
   if (g.type === 'mine' && !MINE.running(g.M)) return;             // 지뢰찾기: 첫 칸 열기 전·끝난 판은 안 셈
   if (GAMES[g.type].lv && !(g.A && RH[g.type]().running(g.A))) return;   // 피아노·화살표 톡톡도 같음
   playSec++;
@@ -3452,6 +3743,8 @@ function startGame(type) {
     UI.game = { type, over: false };                                     // 키우기: 끝이 없는 돌보기 화면
   } else if (type === 'mine') {
     UI.game = { type, M: MINE.newGame(), over: false };                  // 지뢰찾기: 판 위에서 끝·다시 하기(결과 화면 없음)
+  } else if (type === 'card') {
+    UI.game = { type, C: CARD.newGame(), over: false };                  // 카드놀이: 판 위에서 이김·새 판(결과 화면 없음)
   } else if (type === 'farm') {
     UI.game = { type, over: false };                                     // 농장: 끝이 없는 돌보기 화면(시간 제한·할 일 잠금 없음)
   }
@@ -3459,6 +3752,7 @@ function startGame(type) {
   if (type === 'catch') rafId = requestAnimationFrame(loopCatch);
   if (type === 'run') rafId = requestAnimationFrame(loopRun);
   if (type === 'land') landStart(UI.game);
+  if (type === 'card') { CARD.start(UI.game.C, { onEnd: cardEnd, best: cardBest }); const c = document.getElementById('cg-k'); if (c) c.focus({ preventScroll: true }); }
   if (type === 'mine') { MINE.start(UI.game.M, { onEnd: mineEnd, best: lv => lvBest(S.games || {}, 'mine', lv) }); const c = document.querySelector('#mnB [tabindex="0"]'); if (c) c.focus({ preventScroll: true }); }
 }
 /* 지뢰찾기 한 판 끝: 이기면 단계마다 가장 빠른 시간(초) = mineBest {easy, normal, hard}. 다시 그리지 않고 저장만(판은 코어가 고침) */
@@ -3469,10 +3763,19 @@ function mineEnd(G) {
   if (G.won) { const o = gs.mineBest && typeof gs.mineBest === 'object' ? { ...gs.mineBest } : {}; if (!o[G.level] || s < o[G.level]) { o[G.level] = s; gs.mineBest = o; G.newBest = true; } }
   docs.games = gs; S = build(docs); localSave();
 }
+/* 카드놀이 한 판 이김: games 문서 cardStat {wins 이긴 판, time 가장 빠른 초, moves 가장 적은 수}. 다시 그리지 않고 저장만(판은 코어가 고침) */
+function cardEnd(G) {
+  flushPlay();
+  const gs = { ...S.games, kind: 'games' }, o = { ...(gs.cardStat || {}) }, s = CARD.R.sec(G);
+  gs.plays = (gs.plays || 0) + 1; o.wins = (o.wins || 0) + 1;
+  if (!o.time || s < o.time) { o.time = s; G.newBest = true; } if (!o.moves || G.moves < o.moves) { o.moves = G.moves; G.newBest = true; }
+  gs.cardStat = o; docs.games = gs; S = build(docs); localSave();
+}
+const cardBest = () => { const o = (S.games || {}).cardStat; return o && o.wins ? `이긴 판 ${o.wins} · 가장 빠른 ${CARD.R.tm(o.time)} · 가장 적게 ${o.moves}수` : ''; };
 function stopTimer() {
   if (gameTimer) { clearInterval(gameTimer); gameTimer = null; }
   if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
-  LAND.stop(); PIANO.stop(); ARROW.stop(); MINE.stop();
+  LAND.stop(); PIANO.stop(); ARROW.stop(); MINE.stop(); CARD.stop();
 }
 /* 피아노·화살표 톡톡: 고른 단계로 한 판. 최고 기록은 단계마다 따로(pianoBest·arrowBest = {easy, normal, hard}) */
 const RH = { piano: () => PIANO, arrow: () => ARROW }, rhLv = t => (UI.rhLv || {})[t] || 'easy';
@@ -3841,7 +4144,7 @@ function vGame() {
       <div class="games">${Object.entries(GAMES).map(([t, x]) => `
         <div class="gcard">${ic(x.ic)}<h3>${x.name}</h3>
           <span class="muted">${x.desc}</span>
-          <span class="muted">${x.farm ? esc(FARM.summary(farmState(), Date.now())) : x.pet ? esc(PET.summary(petState())) : t === 'word' && S.words.length < 4 ? `공부 탭에서 단어를 4개 넣으면 열려요 (지금 ${S.words.length}개)` : `최고: ${x.lv || x.mine ? (lv => lv ? `<b class="num">${lvBest(gs, t, lv)}</b>${x.unit} (${PIANO.LEVELS[lv].name})` : '아직 없음')(['hard', 'normal', 'easy'].find(l => lvBest(gs, t, l))) : gs[t + 'Best'] ? `<b class="num">${gs[t + 'Best']}</b>${x.unit}` : '아직 없음'}`}</span>
+          <span class="muted">${x.farm ? esc(FARM.summary(farmState(), Date.now())) : x.card ? esc(cardBest()) || '아직 이긴 판이 없어요' : x.pet ? esc(PET.summary(petState())) : t === 'word' && S.words.length < 4 ? `공부 탭에서 단어를 4개 넣으면 열려요 (지금 ${S.words.length}개)` : `최고: ${x.lv || x.mine ? (lv => lv ? `<b class="num">${lvBest(gs, t, lv)}</b>${x.unit} (${PIANO.LEVELS[lv].name})` : '아직 없음')(['hard', 'normal', 'easy'].find(l => lvBest(gs, t, l))) : gs[t + 'Best'] ? `<b class="num">${gs[t + 'Best']}</b>${x.unit}` : '아직 없음'}`}</span>
           ${x.pet || x.farm ? '<span class="muted small">시간 제한 없음</span>' : ''}<button class="btn sm" data-act="gstart" data-g="${t}" ${(x.pet || x.farm ? petOpen() : open) && (t !== 'word' || S.words.length >= 4) ? '' : 'disabled'}>${x.pet || x.farm ? '돌보기' : '시작'}</button></div>`).join('')}
       </div>
     </section>`;
@@ -3890,6 +4193,7 @@ function vGame() {
   }
   if (g.type === 'land') return `<section class="card">${bar}${LAND.html(g.L)}</section>`;
   if (g.type === 'mine') return `<section class="card">${bar}${MINE.html(g.M)}</section>`;
+  if (g.type === 'card') return `<section class="card">${bar}${CARD.html(g.C)}</section>`;      /* 그린 뒤 render 끝 CARD.kick() 이 판 크기를 맞춤 */
   if (g.type === 'farm') { const now = Date.now(), raw = (S.games || {}).farm, st = farmState(); if (!raw || raw.v !== 1 || farmRipe(st) !== farmRipe(FARM.load(raw, raw.last || now)) || st.last - (raw.last || 0) > 30 * 60e3) farmSaveQuiet(st); return `<section class="card">${bar}${FARM.html(st, now)}</section>`; }
   if (g.type === 'pet') { const st = petState(), raw = (S.games || {}).pet; if (!raw || raw.stage !== st.stage || !!raw.needName !== !!st.needName || st.last - (raw.last || 0) > 30 * 60e3) petSaveQuiet(st); return `<section class="card">${bar}${PET.html(st, Date.now())}</section>`; }
   if (G.lv) {
