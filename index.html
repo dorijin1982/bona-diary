@@ -193,6 +193,9 @@ nav.tabs button[aria-current="page"]{color:var(--berry);background:var(--berry-b
 #cv{display:block;width:100%;height:min(56vh,440px);border-radius:14px;background:var(--paper);border:1.5px solid var(--line);touch-action:none}
 .lives{color:var(--berry);letter-spacing:2px}
 .ld{--ld-a:var(--mint);--ld-b:var(--berry);--ld-bg:var(--paper);--ld-dot:var(--line);--ld-ink:var(--ink);--ld-card:var(--card);--ld-line:var(--line);--ld-font:var(--display)}
+.mn{--mn-card:var(--card);--mn-ink:var(--ink);--mn-line:var(--line);--mn-a:var(--mint);--mn-on-a:var(--card);--mn-good:var(--mint);--mn-bad:var(--berry);--mn-font:var(--display)}      /* 지뢰찾기 색(코어 MineGame) */
+@media (max-width:959px){html.mn-on .wrap{padding-left:6px;padding-right:6px}html.mn-on #view>.card{padding:12px 6px}}      /* 지뢰찾기: 폰에서 판을 크게(좌우 여백 6px) */
+.fm{--fm-a:var(--mint);--fm-line:var(--line)}@media (max-width:959px){html.fm-on .wrap{padding-left:6px;padding-right:6px}html.fm-on #view>.card{padding:12px 6px}}      /* 농장(코어 FarmGame): 폰에서 밭 칸을 크게 */
 @media (max-width:959px){html.ld-on header.top,html.rh-on header.top{display:none}html.ld-on .wrap,html.rh-on .wrap{padding-top:10px}html.ld-on #view>.card,html.rh-on #view>.card{padding:12px;gap:8px}html.ld-on .ld{gap:8px}html.ld-on .wrap{padding-left:6px;padding-right:6px}html.ld-on #view>.card{padding:12px 6px}}      /* 땅따먹기·피아노·화살표 톡톡 노는 동안: 판·단추가 한 화면에 들어오게 머리글 숨김, 땅따먹기는 좌우 여백 6px(판을 크게) */
 .rh{--rh-a:var(--berry);--rh-good:var(--mint);--rh-bad:var(--berry);--rh-bg:var(--paper);--rh-ink:var(--ink);--rh-card:var(--card);--rh-line:var(--line);--rh-font:var(--display)}
 .pnres{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 12px}.pnres .g{color:var(--mint)}.pnres .m{color:var(--berry)}
@@ -395,6 +398,8 @@ details.more summary{cursor:pointer;color:var(--soft);font-size:.9rem;padding:4p
   <symbol id="i-bee" viewBox="0 0 24 24"><ellipse cx="11" cy="7.2" rx="2.2" ry="3.4" transform="rotate(-20 11 7.2)" style="fill:var(--card)"/><ellipse cx="15" cy="7.6" rx="2" ry="3" transform="rotate(20 15 7.6)" style="fill:var(--card)"/><ellipse cx="13" cy="14.5" rx="7" ry="5" style="fill:var(--sun)"/><path d="M11 9.8v9.4M15 9.8v9.4"/><path d="M20 14.5h2.5"/><circle cx="5" cy="14" r="3.2" style="fill:currentColor"/><path d="M4 10.8l-1.5-2.5M6 10.8l1-2.6"/></symbol>
   <symbol id="i-basket" viewBox="0 0 24 24"><path d="M3 10h18l-2 10H5z"/><path d="M8 10l3-6M16 10l-3-6M9 14v3M12 14v3M15 14v3"/></symbol>
   <symbol id="i-clip" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17.5" rx="2"/><path d="M9 2.5h6v3.5H9zM8.5 10.5h7M8.5 14h7M8.5 17.5h4"/></symbol>
+  <symbol id="i-sprout" viewBox="0 0 24 24"><path d="M12 21v-9"/><path d="M12 12C12 8 9 5.5 4.5 5.5 4.5 9.5 7.5 12 12 12z"/><path d="M12 14c0-3.5 2.6-6 7-6 0 3.6-2.8 6-7 6z"/><path d="M6 21h12"/></symbol>
+  <symbol id="i-mine" viewBox="0 0 24 24"><circle cx="12" cy="13" r="6"/><path d="M12 3v3M12 20v1M3 13h3M18 13h3M5.6 6.6l2.1 2.1M16.3 17.3l1.4 1.4M18.4 6.6l-2.1 2.1M7.7 17.3l-1.4 1.4"/><circle cx="10" cy="11" r="1.3"/></symbol>
   <symbol id="i-egg" viewBox="0 0 24 24"><path d="M12 3c-3.6 0-6.5 5.2-6.5 9.4A6.5 6.5 0 0 0 12 19.5a6.5 6.5 0 0 0 6.5-7.1C18.5 8.2 15.6 3 12 3z"/><path d="M8.5 12.5l2 1.5 1.5-2 1.5 2 2-1.5"/></symbol>
   <symbol id="i-land" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 12h6v-4h6v8h6M9 12v9"/><circle cx="15" cy="8" r="1.6" fill="currentColor" stroke="none"/></symbol>
   <symbol id="i-piano" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 20v-6M12 20v-6M16 20v-6"/><path d="M6.5 4v10h3V4M14.5 4v10h3V4" fill="currentColor"/></symbol>
@@ -422,7 +427,7 @@ details.more summary{cursor:pointer;color:var(--soft);font-size:.9rem;padding:4p
 </div></nav>
 
 <script>
-const APP_VER = '12-01 e';   // 고칠 때마다 바꿔서 핸드폰에 새 판이 왔는지 확인
+const APP_VER = '12-02 a';   // 고칠 때마다 바꿔서 핸드폰에 새 판이 왔는지 확인
 
 /* ---------- 날짜 ---------- */
 const pad = n => String(n).padStart(2, '0');
@@ -553,7 +558,7 @@ function render() {
 
   for (const [id, v] of Object.entries(keep)) { const i = document.getElementById(id); if (i && i.type !== 'hidden') i.value = v; }
   if (focusId) { const i = document.getElementById(focusId); if (i) { i.focus(); if (sel && i.setSelectionRange) try { i.setSelectionRange(sel[0], sel[1]); } catch (e) {} } }
-  LAND.kick(); PIANO.kick(); ARROW.kick();          // 땅따먹기·피아노·화살표 톡톡 판을 새로 그렸으면 다시 그림(멈춘 판은 멈춘 채)
+  LAND.kick(); PIANO.kick(); ARROW.kick(); MINE.kick(); FARM.kick();          // 땅따먹기·피아노·화살표 톡톡 판을 새로 그렸으면 다시 그림(멈춘 판은 멈춘 채), 지뢰찾기는 폰 여백 표시만
 }
 
 function msg(k) {
@@ -2155,6 +2160,413 @@ const PET = (() => {
   return { load, catchUp, act, html, summary, describe, mood, careDays, kidCare, unlocked, clearNote, playing: () => !!play, CSS, HATS, ROOMS, STAGES, RATE, HATCH_MS, SP, SPECIAL_DAYS, isOld, fat };
 })();
 /* PET 끝 */
+/* MINE 시작 — 원본 MineGame/rules.js + mine.js, MineGame/build-mine.js 로 넣음 */
+/* 지뢰찾기 판 규칙(화면 없음) — jy diary·BONA DIARY 공통. MineGame/build-mine.js 가 mine.js 와 함께 두 앱에 넣음.
+   칸 번호 i = 행 × 너비 + 열. 첫 칸과 그 주변 8칸엔 지뢰를 두지 않음(첫 칸을 열 때 지뢰를 심음). */
+const MINE_RULES = (() => {
+  const LEVELS = { easy: { name: '쉬움', w: 9, h: 9, m: 10 }, normal: { name: '보통', w: 12, h: 12, m: 24 }, hard: { name: '어려움', w: 14, h: 14, m: 40 } };
+  function make(level) {
+    const lv = LEVELS[level] ? level : 'easy', L = LEVELS[lv], n = L.w * L.h;
+    return { level: lv, w: L.w, h: L.h, m: L.m, mine: Array(n).fill(false), op: Array(n).fill(false), fl: Array(n).fill(false), cnt: Array(n).fill(0),
+      started: false, over: false, won: false, boom: -1, t0: 0, t1: 0, opened: 0 };
+  }
+  function nbr(G, i) {
+    const r = Math.floor(i / G.w), c = i % G.w, out = [];
+    for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
+      if (!dr && !dc) continue; const rr = r + dr, cc = c + dc;
+      if (rr >= 0 && rr < G.h && cc >= 0 && cc < G.w) out.push(rr * G.w + cc);
+    }
+    return out;
+  }
+  function plant(G, safe, rnd) {
+    const ban = new Set([safe, ...nbr(G, safe)]), cand = [];
+    for (let i = 0; i < G.mine.length; i++) if (!ban.has(i)) cand.push(i);
+    for (let k = cand.length - 1; k > 0; k--) { const j = Math.floor((rnd || Math.random)() * (k + 1)); [cand[k], cand[j]] = [cand[j], cand[k]]; }
+    for (const i of cand.slice(0, G.m)) G.mine[i] = true;
+    for (let i = 0; i < G.mine.length; i++) G.cnt[i] = nbr(G, i).filter(j => G.mine[j]).length;
+  }
+  function finish(G, won, now) { G.over = true; G.won = won; G.t1 = now; if (won) for (let i = 0; i < G.mine.length; i++) if (G.mine[i]) G.fl[i] = true; }
+  /* 칸 열기: 0 이면 주변을 연달아 엶. 바뀐 게 있으면 true */
+  function open(G, i, now, rnd) {
+    if (G.over || G.fl[i] || G.op[i]) return false;
+    if (!G.started) { plant(G, i, rnd); G.started = true; G.t0 = now; }
+    if (G.mine[i]) { G.op[i] = true; G.boom = i; finish(G, false, now); return true; }
+    const st = [i];
+    while (st.length) {
+      const j = st.pop(); if (G.op[j] || G.fl[j]) continue;
+      G.op[j] = true; G.opened++;
+      if (G.cnt[j] === 0) for (const k of nbr(G, j)) if (!G.op[k] && !G.fl[k]) st.push(k);
+    }
+    if (G.opened === G.w * G.h - G.m) finish(G, true, now);
+    return true;
+  }
+  function flag(G, i) { if (G.over || G.op[i]) return false; G.fl[i] = !G.fl[i]; return true; }
+  /* 숫자 칸: 주변 깃발 수가 숫자와 같으면 나머지 닫힌 칸을 모두 엶(깃발이 틀렸으면 지뢰를 밟음) */
+  function chord(G, i, now) {
+    if (G.over || !G.op[i] || !G.cnt[i]) return false;
+    const ns = nbr(G, i); if (ns.filter(j => G.fl[j]).length !== G.cnt[i]) return false;
+    let ch = false; for (const j of ns) if (!G.op[j] && !G.fl[j]) { ch = open(G, j, now) || ch; if (G.over) break; }
+    return ch;
+  }
+  const left = G => G.m - G.fl.filter(Boolean).length;
+  const sec = (G, now) => G.started ? Math.floor(((G.over ? G.t1 : now) - G.t0) / 1000) : 0;
+  return { LEVELS, make, nbr, plant, open, flag, chord, left, sec };
+})();
+/* 지뢰찾기 화면·입력(규칙 = MINE_RULES, rules.js) — jy diary·BONA DIARY 공통.
+   앱이 할 일: G = MINE.newGame() → 화면에 MINE.html(G) → MINE.start(G, { onEnd(G), best(level) }) — 다시 그린 뒤엔 MINE.kick().
+   끝나면 onEnd(G): G.won·G.level·MINE_RULES.sec(G) 로 기록을 저장하고 G.newBest = true/false 를 정해 주면 판 위 글에 보임.
+   단계 바꾸기·다시 하기는 코어가 같은 G 를 새 판으로 바꿔 판만 다시 그림(앱 render 불필요). 마지막 단계는 이 기기 localStorage 'mine.lv'.
+   조작: 누르기 = 열기(깃발 모드면 깃발), 숫자 칸 누르기 = 주변 깃발 수가 맞으면 나머지 열기, 길게 누르기(터치)·오른쪽 클릭 = 깃발,
+   키보드 = 화살표로 옮기고 Enter·Space 열기, F 깃발. */
+const MINE = (() => {
+  const R = MINE_RULES, LP_MS = 450;
+  let cur = null, hooks = {}, tick = 0, lp = 0, lpAt = 0, lpX = 0, lpY = 0;
+  const lvSaved = () => { try { return localStorage.getItem('mine.lv') || ''; } catch (e) { return ''; } };
+  const lvSave = v => { try { localStorage.setItem('mine.lv', v); } catch (e) {} };
+  const mid = G => Math.floor(G.h / 2) * G.w + Math.floor(G.w / 2);
+  function newGame(o) { const G = R.make((o && o.level) || lvSaved() || 'easy'); G.fmode = false; G.k = mid(G); G.newBest = false; return G; }
+  function reset(G, lv) { const fm = G.fmode; Object.assign(G, R.make(lv || G.level)); G.fmode = fm; G.k = mid(G); G.newBest = false; lvSave(G.level); }
+  const NUM = ['', '하나', '둘', '셋', '넷', '다섯', '여섯', '일곱', '여덟'];
+  function cell(G, i) {      // [보이는 글, class, 읽는 말]
+    const pos = `${Math.floor(i / G.w) + 1}행 ${i % G.w + 1}열`, m = G.mine[i], f = G.fl[i];
+    if (G.over && !G.won) {
+      if (i === G.boom) return ['💥', 'op boom', pos + ' 밟은 지뢰'];
+      if (m && !f) return ['💣', 'op mine', pos + ' 지뢰'];
+      if (f && !m) return ['✕', 'bad', pos + ' 잘못 꽂은 깃발'];
+    }
+    if (f) return ['🚩', 'fl', pos + ' 깃발'];
+    if (!G.op[i]) return ['', '', pos + ' 닫힘'];
+    const n = G.cnt[i]; return n ? [String(n), 'op mnn mnn' + n, `${pos} 숫자 ${n}`] : ['', 'op', pos + ' 빈 칸'];
+  }
+  const LVN = lv => R.LEVELS[lv].name;
+  function status(G, now) {
+    if (!G.started) return '아무 칸이나 눌러 시작해요. 첫 칸 둘레엔 지뢰가 없어요.';
+    if (G.over && G.won) return `🎉 지뢰 ${G.m}개를 다 피했어요! ${R.sec(G, now)}초${G.newBest ? ' · 최고 기록이에요!' : ''}`;
+    if (G.over) return '💥 지뢰를 밟았어요. 💣 = 지뢰 자리, ✕ = 잘못 꽂은 깃발. [다시 하기]로 새 판!';
+    return G.fmode ? '깃발 모드: 누르면 깃발을 꽂거나 뽑아요.' : '';
+  }
+  function bestTxt(G) { const b = hooks.best ? hooks.best(G.level) : 0; return b ? `${LVN(G.level)} 최고 ${b}초` : `${LVN(G.level)} 최고 기록 없음`; }
+  function inner(G, now) {
+    const ix = [...Array(G.w * G.h).keys()];
+    return `<div class="seg mnlv" role="group" aria-label="단계">${Object.keys(R.LEVELS).map(v => `<button type="button" data-mn="lv" data-v="${v}" aria-pressed="${G.level === v}">${LVN(v)}</button>`).join('')}</div>
+      <div class="mnhead"><span class="mnst" title="남은 지뢰">💣 <b id="mnL" class="num">${R.left(G)}</b><span class="mnvh">개 남음</span></span><span class="mnst" title="걸린 시간">⏱ <b id="mnT" class="num">${R.sec(G, now)}</b>초</span>
+        <button type="button" class="btn ghost sm mnfm" data-mn="fm" aria-pressed="${!!G.fmode}">🚩 깃발 모드</button><button type="button" class="btn sm" data-mn="retry">다시 하기</button></div>
+      <p class="mnmsg ${G.over ? (G.won ? 'win' : 'lose') : ''}" id="mnS" role="status">${status(G, now)}</p>
+      <div class="mnb" id="mnB" role="group" aria-label="지뢰찾기 판 ${G.w}×${G.h}, 지뢰 ${G.m}개. 화살표로 옮기고 Enter 열기, F 깃발" style="--w:${G.w};gap:${G.w > 9 ? 1 : 2}px">${ix.map(i => { const [t, c, l] = cell(G, i); return `<button type="button" class="mnc ${c}" id="mnc${i}" data-mn="c" data-i="${i}" tabindex="${i === G.k ? 0 : -1}" aria-label="${l}">${t}</button>`; }).join('')}</div>
+      <p class="small muted mnbest" id="mnBest">${bestTxt(G)} · 폰: 길게 누르면 깃발 · PC: 오른쪽 클릭 깃발 · 숫자 칸을 누르면 깃발 수가 맞을 때 나머지가 열려요</p>`;
+  }
+  function html(G) { return `<div class="mn" id="mnW">${inner(G, Date.now())}</div>`; }
+  function paint(G) {      // 다시 그리지 않고 칸·숫자만 바꿈(포커스 유지)
+    const B = document.getElementById('mnB'); if (!B) return; const now = Date.now();
+    B.querySelectorAll('.mnc').forEach(b => { const i = +b.dataset.i, [t, c, l] = cell(G, i); const cls = 'mnc ' + c; if (b.className !== cls) b.className = cls; if (b.textContent !== t) b.textContent = t; if (b.getAttribute('aria-label') !== l) b.setAttribute('aria-label', l); b.tabIndex = i === G.k ? 0 : -1; });
+    const L = document.getElementById('mnL'); if (L) L.textContent = R.left(G);
+    const T = document.getElementById('mnT'); if (T) T.textContent = R.sec(G, now);
+    const S = document.getElementById('mnS'); if (S) { const s = status(G, now); if (S.textContent !== s) S.textContent = s; S.className = 'mnmsg ' + (G.over ? (G.won ? 'win' : 'lose') : ''); }
+    const F = document.querySelector('#mnW [data-mn="fm"]'); if (F) F.setAttribute('aria-pressed', String(!!G.fmode));
+    const Bt = document.getElementById('mnBest'); if (Bt) { const p = Bt.textContent.indexOf(' · '); Bt.textContent = bestTxt(G) + Bt.textContent.slice(p); }
+  }
+  function redraw(G, focusSel) { const W = document.getElementById('mnW'); if (!W) return; W.innerHTML = inner(G, Date.now()); mark(); const e = focusSel && W.querySelector(focusSel); if (e) e.focus({ preventScroll: true }); }
+  function mark() { if (typeof document !== 'undefined') document.documentElement.classList.toggle('mn-on', !!document.getElementById('mnB')); }
+  function after(G, was) { paint(G); if (G.over && !was) { if (hooks.onEnd) hooks.onEnd(G); paint(G); } }
+  function hit(G, i, how) {      // how: open | flag
+    if (!G || G.over) return; const was = G.over, now = Date.now(); G.k = i;
+    if (how === 'flag' || (how === 'open' && G.fmode && !G.op[i])) R.flag(G, i);
+    else if (G.op[i]) R.chord(G, i, now);
+    else R.open(G, i, now);
+    after(G, was);
+  }
+  function start(G, h) { cur = G; hooks = h || {}; mark(); if (!tick) tick = setInterval(() => { if (!cur || !document.getElementById('mnB')) return; const T = document.getElementById('mnT'); if (T && cur.started && !cur.over) T.textContent = R.sec(cur, Date.now()); }, 250); }
+  function stop() { cur = null; if (tick) { clearInterval(tick); tick = 0; } if (typeof document !== 'undefined') document.documentElement.classList.remove('mn-on'); }
+  function kick() { mark(); }
+  const running = G => !!(G && G.started && !G.over);
+  const cellOf = t => t && t.closest && t.closest('#mnW [data-mn="c"]');
+  if (typeof document !== 'undefined') {
+    document.addEventListener('click', e => {
+      const b = e.target.closest && e.target.closest('#mnW [data-mn]'); if (!b || !cur) return;
+      const k = b.dataset.mn;
+      if (k === 'c') { if (Date.now() - lpAt < 700) { lpAt = 0; return; } hit(cur, +b.dataset.i, 'open'); }
+      else if (k === 'fm') { cur.fmode = !cur.fmode; paint(cur); }
+      else if (k === 'retry') { reset(cur); redraw(cur, '[data-mn="retry"]'); }
+      else if (k === 'lv') { reset(cur, b.dataset.v); redraw(cur, `[data-mn="lv"][data-v="${cur.level}"]`); }
+    });
+    document.addEventListener('contextmenu', e => { const b = cellOf(e.target); if (!b || !cur) return; e.preventDefault(); if (Date.now() - lpAt < 800) return; hit(cur, +b.dataset.i, 'flag'); });
+    document.addEventListener('pointerdown', e => {
+      const b = cellOf(e.target); if (!b || !cur || e.pointerType === 'mouse') return;
+      clearTimeout(lp); lpX = e.clientX; lpY = e.clientY;
+      lp = setTimeout(() => { lp = 0; lpAt = Date.now(); hit(cur, +b.dataset.i, 'flag'); try { navigator.vibrate && navigator.vibrate(15); } catch (x) {} }, LP_MS);
+    });
+    const cancel = () => { if (lp) { clearTimeout(lp); lp = 0; } };
+    document.addEventListener('pointerup', cancel); document.addEventListener('pointercancel', cancel);
+    document.addEventListener('pointermove', e => { if (lp && Math.hypot(e.clientX - lpX, e.clientY - lpY) > 10) cancel(); });
+    document.addEventListener('keydown', e => {
+      const b = cellOf(e.target); if (!b || !cur || e.altKey || e.ctrlKey || e.metaKey) return;
+      const G = cur, i = +b.dataset.i, r = Math.floor(i / G.w), c = i % G.w;
+      const mv = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }[e.key];
+      if (mv) { e.preventDefault(); const rr = Math.min(G.h - 1, Math.max(0, r + mv[0])), cc = Math.min(G.w - 1, Math.max(0, c + mv[1])); G.k = rr * G.w + cc; paint(G); const n = document.querySelector(`#mnB [data-i="${G.k}"]`); if (n) n.focus(); return; }
+      if (e.code === 'KeyF' || e.key === 'f' || e.key === 'F' || e.key === 'ㄹ') { e.preventDefault(); hit(G, i, 'flag'); }
+    });
+  }
+  const CSS = `.mn{display:grid;gap:10px;--mn-c1:#1D4ED8;--mn-c2:#15803D;--mn-c3:#B91C1C;--mn-c4:#6D28D9;--mn-c5:#92400E;--mn-c6:#0F766E;--mn-c7:#111827;--mn-c8:#4B5563;--mn-shut:color-mix(in srgb,var(--mn-ink,#22314A) 16%,var(--mn-card,#fff));--mn-hi:color-mix(in srgb,#fff 55%,var(--mn-shut));--mn-lo:color-mix(in srgb,#000 22%,var(--mn-shut))}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .mn{--mn-c1:#93C5FD;--mn-c2:#86EFAC;--mn-c3:#FCA5A5;--mn-c4:#C4B5FD;--mn-c5:#FCD34D;--mn-c6:#5EEAD4;--mn-c7:#F3F4F6;--mn-c8:#CBD5E1;--mn-shut:color-mix(in srgb,var(--mn-ink,#EAF0F3) 22%,var(--mn-card,#1A242D));--mn-hi:color-mix(in srgb,#fff 18%,var(--mn-shut));--mn-lo:color-mix(in srgb,#000 45%,var(--mn-shut))}}
+:root[data-theme="dark"] .mn{--mn-c1:#93C5FD;--mn-c2:#86EFAC;--mn-c3:#FCA5A5;--mn-c4:#C4B5FD;--mn-c5:#FCD34D;--mn-c6:#5EEAD4;--mn-c7:#F3F4F6;--mn-c8:#CBD5E1;--mn-shut:color-mix(in srgb,var(--mn-ink,#EAF0F3) 22%,var(--mn-card,#1A242D));--mn-hi:color-mix(in srgb,#fff 18%,var(--mn-shut));--mn-lo:color-mix(in srgb,#000 45%,var(--mn-shut))}
+.mnlv{justify-self:start}.mnhead{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}.mnst{font-size:1.05rem;white-space:nowrap}.mnst b{font-size:1.15rem}
+.mnhead .mnfm{margin-left:auto}.mnhead .mnfm[aria-pressed="true"]{background:var(--mn-a,#0E6B65);color:var(--mn-on-a,#fff);border-color:var(--mn-a,#0E6B65)}
+.mnmsg{margin:0;min-height:1.5em;font-weight:600}.mnmsg.win{color:var(--mn-good,#1D7748)}.mnmsg.lose{color:var(--mn-bad,#B8294F)}
+.mnb{display:grid;grid-template-columns:repeat(var(--w),minmax(0,1fr));width:min(100%,calc(var(--w) * 44px));margin:0 auto;container-type:inline-size;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+.mnc{aspect-ratio:1;min-width:0;padding:0;border:0;border-radius:3px;display:grid;place-items:center;font:700 calc(100cqw / var(--w) * .58)/1 var(--mn-font,system-ui),system-ui;color:var(--mn-ink,#22314A);background:var(--mn-shut);box-shadow:inset 2px 2px 0 var(--mn-hi),inset -2px -2px 0 var(--mn-lo);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.mnc.op{background:var(--mn-card,#fff);box-shadow:inset 0 0 0 1px var(--mn-line,#D3E0DB);cursor:default}.mnc.op.mnn{cursor:pointer}
+.mnc.mnn1{color:var(--mn-c1)}.mnc.mnn2{color:var(--mn-c2)}.mnc.mnn3{color:var(--mn-c3)}.mnc.mnn4{color:var(--mn-c4)}.mnc.mnn5{color:var(--mn-c5)}.mnc.mnn6{color:var(--mn-c6)}.mnc.mnn7{color:var(--mn-c7)}.mnc.mnn8{color:var(--mn-c8)}
+.mnlv button{white-space:nowrap}      /* 숫자 class 는 mnn1~8 — 앱 쪽 .n2(숫자 합치기) 같은 이름과 안 겹치게 */
+.mnc.boom{background:var(--mn-bad,#B8294F)}.mnc.bad{color:var(--mn-bad,#B8294F);font-weight:900}
+.mnc:focus-visible{outline:3px solid var(--mn-a,#0E6B65);outline-offset:-1px;position:relative;z-index:1}
+.mnbest{margin:0;word-break:keep-all}.mnvh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}`;
+  if (typeof document !== 'undefined' && !document.getElementById('mineCss')) { const el = document.createElement('style'); el.id = 'mineCss'; el.textContent = CSS; document.head.appendChild(el); }
+  return { newGame, html, start, stop, kick, running, reset, paint, LEVELS: R.LEVELS, sec: R.sec, hit, CSS };
+})();
+/* MINE 끝 */
+/* FARM 시작 — 원본 FarmGame/data.js + rules.js + view.js, FarmGame/build-farm.js 로 넣음 */
+/* 농장 표(작물·장식·밭 넓히기·레벨) — jy diary·BONA DIARY 공통. FarmGame/build-farm.js 가 rules.js·view.js 와 함께 넣음.
+   균형: 오래 걸리는 작물일수록 한 번 거둘 때 이익이 큼(2개 × 판매가 − 씨앗값). 상추 +2(3분) … 호박 +210(이틀). */
+const FARM_DATA = (() => {
+  const M = 60e3, H = 3600e3;
+  const CROPS = {      // t 자라는 시간, seed 씨앗값, sell 한 개 판매가, lv 열리는 레벨, e 다 큰 그림
+    lettuce: { name: '상추', t: 3 * M, seed: 4, sell: 3, lv: 1, e: '🥬' },
+    berry: { name: '딸기', t: 30 * M, seed: 8, sell: 8, lv: 1, e: '🍓' },
+    potato: { name: '감자', t: 2 * H, seed: 15, sell: 16, lv: 2, e: '🥔' },
+    carrot: { name: '당근', t: 6 * H, seed: 25, sell: 30, lv: 3, e: '🥕' },
+    corn: { name: '옥수수', t: 12 * H, seed: 40, sell: 50, lv: 4, e: '🌽' },
+    melon: { name: '수박', t: 24 * H, seed: 60, sell: 90, lv: 5, e: '🍉' },
+    pumpkin: { name: '호박', t: 48 * H, seed: 90, sell: 150, lv: 6, e: '🎃' },
+  };
+  const LEVELS = [0, 30, 100, 250, 500, 900];      // 판 돈 합(earn)이 이만큼이면 레벨 1·2·3…
+  const SIZES = [{ r: 2, c: 3, cost: 0 }, { r: 3, c: 3, cost: 50 }, { r: 3, c: 4, cost: 120 }, { r: 4, c: 4, cost: 250 }];
+  const DECOR = {      // 한 번 사면 여러 자리에 놓을 수 있음
+    flower: { name: '꽃', e: '🌷', cost: 15 }, path: { name: '길', e: '🪨', cost: 20 }, fence: { name: '울타리', e: '🪵', cost: 30 },
+    scare: { name: '허수아비', e: '🧑‍🌾', cost: 50 }, house: { name: '집', e: '🏡', cost: 120 },
+  };
+  const SLOTS = [['tl', '왼쪽 위'], ['t', '위'], ['tr', '오른쪽 위'], ['l', '왼쪽'], ['r', '오른쪽'], ['bl', '왼쪽 아래'], ['b', '아래'], ['br', '오른쪽 아래']];
+  const WEATHER = { sun: { name: '맑음', e: '☀️' }, cloud: { name: '흐림', e: '☁️' }, rain: { name: '비', e: '🌧️' } };
+  return { M, H, CROPS, LEVELS, SIZES, DECOR, SLOTS, WEATHER, START_COINS: 30, WATER_MS: 8 * H, WEATHER_MS: 3 * H, BUG_P: 0.08, MAX: 4 };
+})();
+/* 농장 규칙·시간 계산(화면 없음) — 표 = FARM_DATA(data.js).
+   실제 시간으로 자람: 앱을 다시 열면 st.last 부터 지금까지 1분 단위로 한꺼번에 계산(최대 30일).
+   물: 물을 준 칸은 8시간 동안 젖어 있고, 젖어 있는 동안만 자람. 마르면 '시듦'으로 멈추고, 물을 주면 다시 자람(죽지 않음).
+   날씨: 3시간마다 바뀜(시각으로 정해지는 값이라 다시 계산해도 같음) — 비가 오는 동안 심은 칸은 저절로 물이 참.
+   벌레: 자라는 칸에 한 시간마다 8% 확률로 생김(칸마다 하나). 눌러 잡으면 사라지고, 두면 거둘 때 2개 → 1개. */
+const FARM_RULES = (() => {
+  const T = FARM_DATA, STEP = 60e3, MAX_CATCH = 30 * 24 * T.H;
+  function rnd(a, b, c) { let h = 2166136261 ^ (a | 0); h = Math.imul(h ^ (b | 0), 16777619); h = Math.imul(h ^ (c | 0), 16777619); h ^= h >>> 13; h = Math.imul(h, 2246822507); h ^= h >>> 16; return (h >>> 0) / 4294967296; }
+  const jo = (w, a, b) => { const k = w.charCodeAt(w.length - 1) - 0xAC00; return w + (k >= 0 && k < 11172 && k % 28 ? a : b); };      // 받침 따라 을/를·은/는
+  const slotOf = t => Math.floor(t / T.WEATHER_MS);
+  function weather(t) { const r = rnd(slotOf(t), 7919, 31); return r < 0.25 ? 'rain' : r < 0.55 ? 'cloud' : 'sun'; }
+  const nextWeather = t => (slotOf(t) + 1) * T.WEATHER_MS;
+  function fresh(now) { return { v: 1, coins: T.START_COINS, earn: 0, size: 0, seeds: { lettuce: 2 }, inv: {}, cells: Array(T.MAX * T.MAX).fill(null), decor: {}, own: {}, last: now, seed: Math.floor(Math.random() * 1e9) }; }
+  function load(raw, now) {
+    if (!raw || raw.v !== 1) return fresh(now);
+    const st = { ...fresh(now), ...raw, seeds: { ...(raw.seeds || {}) }, inv: { ...(raw.inv || {}) }, decor: { ...(raw.decor || {}) }, own: { ...(raw.own || {}) } };
+    st.cells = Array.from({ length: T.MAX * T.MAX }, (_, i) => { const p = (raw.cells || [])[i]; return p && T.CROPS[p.c] ? { ...p } : null; });
+    return st;
+  }
+  const level = st => T.LEVELS.filter(x => (st.earn || 0) >= x).length;
+  const dims = st => T.SIZES[Math.min(st.size || 0, T.SIZES.length - 1)];
+  function active(st) { const { r, c } = dims(st), out = []; for (let rr = 0; rr < r; rr++) for (let cc = 0; cc < c; cc++) out.push(rr * T.MAX + cc); return out; }
+  const ripe = p => !!p && p.g >= T.CROPS[p.c].t;
+  const pct = p => p ? Math.min(100, Math.floor(p.g / T.CROPS[p.c].t * 100)) : 0;
+  const wet = (p, now) => !!p && (p.wet || 0) > now;
+  function catchUp(st, now) {
+    if (!(now > st.last)) return false;
+    let t = Math.max(st.last, now - MAX_CATCH); const idx = active(st).filter(i => st.cells[i]);
+    while (t < now) {
+      const dt = Math.min(STEP, now - t), rain = weather(t) === 'rain', h0 = Math.floor(t / T.H), h1 = Math.floor((t + dt) / T.H);
+      for (const i of idx) {
+        const p = st.cells[i], C = T.CROPS[p.c]; if (p.g >= C.t) continue;
+        if (rain) p.wet = Math.max(p.wet || 0, t + dt + T.WATER_MS);
+        p.g = Math.min(C.t, p.g + Math.max(0, Math.min(dt, (p.wet || 0) - t)));
+        if (h1 > h0 && !p.bug && p.g < C.t && rnd(st.seed, h1, i) < T.BUG_P) p.bug = true;
+      }
+      t += dt;
+    }
+    st.last = now; return true;
+  }
+  /* 동작: [바뀌었나, 알림 글] */
+  function plant(st, i, c, now) {
+    if (!active(st).includes(i) || st.cells[i]) return [false, ''];
+    if (!c || !T.CROPS[c]) return [false, '심을 씨앗을 먼저 골라요(아래 씨앗 칩). 씨앗은 가게에서 사요.'];
+    if (!(st.seeds[c] > 0)) return [false, `${T.CROPS[c].name} 씨앗이 없어요. 가게에서 사요.`];
+    st.seeds[c]--; if (!st.seeds[c]) delete st.seeds[c];
+    st.cells[i] = { c, g: 0, wet: weather(now) === 'rain' ? now + T.WATER_MS : 0, bug: false, at: now };
+    return [true, `${jo(T.CROPS[c].name, '을', '를')} 심었어요. 물을 주면 자라요.`];
+  }
+  function water(st, i, now) { const p = st.cells[i]; if (!p || ripe(p)) return [false, '']; p.wet = now + T.WATER_MS; return [true, `${T.CROPS[p.c].name}에 물을 줬어요. 8시간 동안 자라요.`]; }
+  function bug(st, i) { const p = st.cells[i]; if (!p || !p.bug) return [false, '']; p.bug = false; return [true, '벌레를 잡았어요! 🐛']; }
+  function harvest(st, i) {
+    const p = st.cells[i]; if (!ripe(p)) return [false, ''];
+    const n = p.bug ? 1 : 2, C = T.CROPS[p.c]; st.inv[p.c] = (st.inv[p.c] || 0) + n; st.cells[i] = null;
+    return [true, `${C.name} ${n}개를 거뒀어요!${p.bug ? ' (벌레 때문에 1개 줄었어요)' : ''} 창고에서 팔아요.`];
+  }
+  function tap(st, i, sel, now) {      // 칸 누르기: 벌레 → 수확 → 심기 → 물 주기
+    const p = st.cells[i];
+    if (p && p.bug) return bug(st, i);
+    if (ripe(p)) return harvest(st, i);
+    if (!p) return plant(st, i, sel, now);
+    return water(st, i, now);
+  }
+  function buySeed(st, c, n) {
+    const C = T.CROPS[c]; n = Math.max(1, n | 0); if (!C) return [false, ''];
+    if (level(st) < C.lv) return [false, `${jo(C.name, '은', '는')} 레벨 ${C.lv}에 열려요.`];
+    if (st.coins < C.seed * n) return [false, `코인이 모자라요(${C.seed * n}코인 필요).`];
+    st.coins -= C.seed * n; st.seeds[c] = (st.seeds[c] || 0) + n; return [true, `${C.name} 씨앗 ${n}개를 샀어요.`];
+  }
+  function sell(st, c, n) {
+    const have = st.inv[c] || 0, C = T.CROPS[c]; if (!C || !have) return [false, ''];
+    n = n === 'all' ? have : Math.min(have, Math.max(1, n | 0)); const got = n * C.sell, lv0 = level(st);
+    st.inv[c] = have - n; if (!st.inv[c]) delete st.inv[c]; st.coins += got; st.earn = (st.earn || 0) + got;
+    return [true, `${C.name} ${n}개를 ${got}코인에 팔았어요.${level(st) > lv0 ? ` 레벨 ${level(st)}! 새 씨앗이 열렸어요.` : ''}`];
+  }
+  function expand(st) {
+    const nx = T.SIZES[(st.size || 0) + 1]; if (!nx) return [false, '밭이 가장 넓어요.'];
+    if (st.coins < nx.cost) return [false, `코인이 모자라요(${nx.cost}코인 필요).`];
+    st.coins -= nx.cost; st.size = (st.size || 0) + 1; return [true, `밭이 ${nx.r}×${nx.c}로 넓어졌어요!`];
+  }
+  function buyDecor(st, k) {
+    const D = T.DECOR[k]; if (!D || st.own[k]) return [false, ''];
+    if (st.coins < D.cost) return [false, `코인이 모자라요(${D.cost}코인 필요).`];
+    st.coins -= D.cost; st.own[k] = true; return [true, `${jo(D.name, '을', '를')} 샀어요. 꾸미기에서 자리에 놓아요.`];
+  }
+  function place(st, slot, k) {
+    if (!T.SLOTS.some(s => s[0] === slot)) return [false, ''];
+    if (!k) { if (!st.decor[slot]) return [false, '']; delete st.decor[slot]; return [true, '장식을 뺐어요.']; }
+    if (!st.own[k]) return [false, '먼저 사요.']; st.decor[slot] = k; return [true, `${jo(T.DECOR[k].name, '을', '를')} 놓았어요.`];
+  }
+  function summary(st, now) {
+    const idx = active(st), n = idx.filter(i => ripe(st.cells[i])).length, g = idx.filter(i => st.cells[i] && !ripe(st.cells[i])).length;
+    return `💰 ${st.coins}코인 · 레벨 ${level(st)}${n ? ` · 거둘 작물 ${n}칸` : g ? ` · 자라는 칸 ${g}` : ''}`;
+  }
+  return { fresh, load, catchUp, level, dims, active, ripe, pct, wet, weather, nextWeather, tap, plant, water, bug, harvest, buySeed, sell, expand, buyDecor, place, summary, STEP };
+})();
+/* 농장 화면·키보드·CSS — 규칙 = FARM_RULES(rules.js), 표 = FARM_DATA(data.js).
+   앱이 할 일: st = FARM.load(저장값, now) → FARM.catchUp(st, now) → 화면에 FARM.html(st, now).
+   단추는 data-act="farm" data-v="…" data-x="…" — 앱이 FARM.act(st, v, now, x) 를 부르고(참이면 저장) 다시 그린 뒤 FARM.focusSel(v, x) 로 포커스.
+   열어 둔 동안은 앱이 몇 초마다 catchUp 후 FARM.paint(st, now)(칸·날씨만 바꿈, 포커스 유지).
+   탭(밭·가게·창고·꾸미기)·고른 씨앗·고른 자리는 저장하지 않는 화면 상태(U). */
+const FARM = (() => {
+  const T = FARM_DATA, R = FARM_RULES, U = { tab: 'field', sel: '', slot: 't', k: 0, note: '' };
+  const tm = ms => ms >= T.H ? (ms % T.H ? `${Math.floor(ms / T.H)}시간 ${Math.round(ms % T.H / T.M)}분` : `${ms / T.H}시간`) : `${Math.round(ms / T.M)}분`;
+  const left = ms => ms <= 0 ? '곧' : ms < T.M ? '1분 안' : tm(Math.ceil(ms / T.M) * T.M);
+  const STG = ['심음', '싹', '자람', '다 큼'];
+  function stage(p) { const v = R.pct(p); return v >= 100 ? 3 : v >= 60 ? 2 : v >= 25 ? 1 : 0; }
+  function cellInfo(st, i, now) {      // [보이는 HTML, class, 읽는 말]
+    const r = Math.floor(i / T.MAX) + 1, c = i % T.MAX + 1, pos = `${r}행 ${c}열`, p = st.cells[i];
+    if (!p) { const s = U.sel && T.CROPS[U.sel]; return [`<span class="fme fmplus" aria-hidden="true">＋</span><span class="fmt">빈 밭</span>`, 'empty', `${pos} 빈 밭${s ? `, 누르면 ${s.name} 심기` : ''}`]; }
+    const C = T.CROPS[p.c], s = stage(p), v = R.pct(p), w = R.wet(p, now), ripe = s === 3;
+    const em = ripe ? C.e : ['🫘', '🌱', '🌿'][s];
+    const tag = ripe ? '수확!' : w ? '💧' + v + '%' : '🥀 마름';
+    const say = ripe ? `${C.name} 다 컸어요, 누르면 수확` : w ? `${C.name} ${STG[s]} 자라는 중 ${v}%, 물 있음` : `${C.name} ${STG[s]} 시듦 ${v}%, 물이 말라 멈춤, 누르면 물 주기`;
+    return [`<span class="fme${!ripe && !w ? ' dry' : ''}" aria-hidden="true">${em}</span>${p.bug ? '<span class="fmbug" aria-hidden="true">🐛</span>' : ''}<span class="fmt">${tag}</span>${ripe ? '' : `<i class="fmbar" style="width:${v}%"></i>`}`,
+      ripe ? 'ripe' : w ? 'grow' : 'dry', `${pos} ${say}${p.bug ? ', 벌레 있음, 누르면 벌레 잡기' : ''}`];
+  }
+  function head(st, now) {
+    const W = T.WEATHER[R.weather(now)];
+    return `<div class="fmhead"><span><b class="num" id="fmCoin">${st.coins}</b>코인 💰</span><span>레벨 <b class="num">${R.level(st)}</b></span>
+      <span id="fmWx">${W.e} ${W.name} · ${left(R.nextWeather(now) - now)} 뒤 바뀜${R.weather(now) === 'rain' ? ' · 비가 와서 물이 차요' : ''}</span></div>`;
+  }
+  const tabBtn = (k, t) => `<button type="button" data-act="farm" data-v="tab" data-x="${k}" aria-pressed="${U.tab === k}">${t}</button>`;
+  function field(st, now) {
+    const { r, c } = R.dims(st), ids = R.active(st); if (!ids.includes(U.k)) U.k = ids[0];
+    const seeds = Object.keys(T.CROPS).filter(k => st.seeds[k] > 0);      // 고른 씨앗을 먼저 정해야 빈 칸 이름에 '누르면 ○○ 심기'가 들어감
+    if (U.sel && !(st.seeds[U.sel] > 0)) U.sel = seeds[0] || ''; if (!U.sel && seeds.length) U.sel = seeds[0];
+    const slot = s => { const k = st.decor[s]; return `<span class="fmslot fm-${s}" title="${k ? T.DECOR[k].name : ''}">${k ? T.DECOR[k].e : ''}</span>`; };
+    const cells = ids.map(i => { const [h, cl, l] = cellInfo(st, i, now); return `<button type="button" class="fmc ${cl}" id="fmc${i}" data-act="farm" data-v="cell" data-x="${i}" data-r="${Math.floor(i / T.MAX)}" data-c="${i % T.MAX}" tabindex="${i === U.k ? 0 : -1}" aria-label="${l}">${h}</button>`; }).join('');
+    return `<div class="fmyard">${['tl', 't', 'tr', 'l'].map(slot).join('')}
+      <div class="fmfield" role="group" aria-label="밭 ${r}×${c}. 화살표로 칸을 옮기고 Enter: 빈 칸 심기 · 자라는 칸 물 주기 · 다 큰 칸 수확 · 벌레 잡기" style="--c:${c}">${cells}</div>
+      ${['r', 'bl', 'b', 'br'].map(slot).join('')}</div>
+      <div class="fmseeds"><span class="small">심을 씨앗</span>${seeds.length ? seeds.map(k => `<button type="button" class="chip" data-act="farm" data-v="sel" data-x="${k}" aria-pressed="${U.sel === k}">${T.CROPS[k].e} ${T.CROPS[k].name} ${st.seeds[k]}</button>`).join('') : '<span class="small">씨앗이 없어요 → <button type="button" class="fmlink" data-act="farm" data-v="tab" data-x="shop">가게</button></span>'}</div>
+      <p class="small fmhow">칸 누르기: 빈 칸 = 심기 · 자라는 칸 = 물 주기(8시간 동안 자라요, 마르면 멈춤) · 다 큰 칸 = 수확 · 🐛 = 벌레 잡기</p>`;
+  }
+  function shop(st) {
+    const L = R.level(st), nx = T.SIZES[(st.size || 0) + 1], d = R.dims(st);
+    return `<ul class="fmlist">${Object.entries(T.CROPS).map(([k, C]) => `<li><span class="fmic" aria-hidden="true">${C.e}</span><span class="fmtx"><b>${C.name}</b><span class="small">${tm(C.t)} · 씨앗 ${C.seed}코인 · 거두면 2개 × ${C.sell}코인</span></span>
+        ${L >= C.lv ? `<span class="fmbt"><button type="button" class="btn sm" data-act="farm" data-v="buy" data-x="${k}" ${st.coins < C.seed ? 'disabled' : ''}>1개 ${C.seed}</button><button type="button" class="btn ghost sm" data-act="farm" data-v="buy5" data-x="${k}" ${st.coins < C.seed * 5 ? 'disabled' : ''}>5개 ${C.seed * 5}</button></span>` : `<span class="small fmlock">🔒 레벨 ${C.lv}에 열려요</span>`}</li>`).join('')}</ul>
+      <div class="fmbox"><b>밭 넓히기</b> <span class="small">지금 ${d.r}×${d.c}칸</span>
+        ${nx ? `<button type="button" class="btn sm" data-act="farm" data-v="expand" ${st.coins < nx.cost ? 'disabled' : ''}>${nx.r}×${nx.c}로 넓히기 ${nx.cost}코인</button>` : '<span class="small">가장 넓어요(4×4)</span>'}</div>
+      <p class="small">레벨은 판 돈이 쌓이면 올라요(지금까지 ${st.earn || 0}코인${T.LEVELS[L] != null ? `, 다음 레벨 ${T.LEVELS[L]}코인` : ''}).</p>`;
+  }
+  function barn(st) {
+    const ks = Object.keys(T.CROPS).filter(k => st.inv[k] > 0);
+    return ks.length ? `<ul class="fmlist">${ks.map(k => { const C = T.CROPS[k]; return `<li><span class="fmic" aria-hidden="true">${C.e}</span><span class="fmtx"><b>${C.name} ${st.inv[k]}개</b><span class="small">한 개 ${C.sell}코인</span></span>
+        <span class="fmbt"><button type="button" class="btn ghost sm" data-act="farm" data-v="sell1" data-x="${k}">1개 팔기</button><button type="button" class="btn sm" data-act="farm" data-v="sellAll" data-x="${k}">모두 팔기 ${C.sell * st.inv[k]}</button></span></li>`; }).join('')}</ul>`
+      : '<p class="small">창고가 비었어요. 다 큰 작물을 거두면 여기 쌓여요.</p>';
+  }
+  function decor(st) {
+    const cur = st.decor[U.slot];
+    return `<p class="small" style="margin:0">자리를 고르고 장식을 놓아요. 한 번 사면 여러 자리에 놓을 수 있어요.</p>
+      <div class="chips" role="group" aria-label="자리">${T.SLOTS.map(([s, n]) => `<button type="button" class="chip" data-act="farm" data-v="slot" data-x="${s}" aria-pressed="${U.slot === s}">${n}${st.decor[s] ? ' ' + T.DECOR[st.decor[s]].e : ''}</button>`).join('')}</div>
+      <ul class="fmlist">${Object.entries(T.DECOR).map(([k, D]) => `<li><span class="fmic" aria-hidden="true">${D.e}</span><span class="fmtx"><b>${D.name}</b><span class="small">${st.own[k] ? '가지고 있어요' : D.cost + '코인'}</span></span>
+        <span class="fmbt">${st.own[k] ? `<button type="button" class="btn sm" data-act="farm" data-v="place" data-x="${k}" ${cur === k ? 'disabled' : ''}>${cur === k ? '놓여 있어요' : '여기 놓기'}</button>` : `<button type="button" class="btn ghost sm" data-act="farm" data-v="decor" data-x="${k}" ${st.coins < D.cost ? 'disabled' : ''}>사기 ${D.cost}</button>`}</span></li>`).join('')}</ul>
+      <div><button type="button" class="btn ghost sm" data-act="farm" data-v="unplace" ${cur ? '' : 'disabled'}>이 자리 장식 빼기</button></div>`;
+  }
+  function html(st, now) {
+    const body = U.tab === 'shop' ? shop(st) : U.tab === 'barn' ? barn(st) : U.tab === 'decor' ? decor(st) : field(st, now);
+    return `<div class="fm" id="fmW">${head(st, now)}
+      <div class="seg fmtabs" role="group" aria-label="농장 화면">${tabBtn('field', '🌱 밭')}${tabBtn('shop', '🛒 가게')}${tabBtn('barn', '📦 창고')}${tabBtn('decor', '🏡 꾸미기')}</div>
+      <p class="fmnote" id="fmNote" role="status">${U.note}</p>${body}</div>`;
+  }
+  function act(st, v, now, x) {      // 저장할 게 바뀌었으면 true
+    let res = [false, ''];
+    if (v === 'tab') { U.tab = x; U.note = ''; return false; }
+    if (v === 'sel') { U.sel = x; U.note = `${T.CROPS[x].name} 씨앗을 골랐어요. 빈 칸을 눌러 심어요.`; return false; }
+    if (v === 'slot') { U.slot = x; U.note = ''; return false; }
+    if (v === 'cell') { U.k = +x; res = R.tap(st, +x, U.sel, now); }
+    else if (v === 'buy' || v === 'buy5') res = R.buySeed(st, x, v === 'buy5' ? 5 : 1);
+    else if (v === 'sell1' || v === 'sellAll') res = R.sell(st, x, v === 'sellAll' ? 'all' : 1);
+    else if (v === 'expand') res = R.expand(st);
+    else if (v === 'decor') res = R.buyDecor(st, x);
+    else if (v === 'place') res = R.place(st, U.slot, x);
+    else if (v === 'unplace') res = R.place(st, U.slot, '');
+    if (res[1]) U.note = res[1];
+    return res[0];
+  }
+  function focusSel(v, x) { if (v === 'cell') return '#fmc' + x; if (v === 'unplace' || v === 'expand') return `[data-act="farm"][data-v="${v}"]`; return `[data-act="farm"][data-v="${v}"][data-x="${x}"]`; }
+  function paint(st, now) {      // 칸·날씨·코인만 고침(포커스 유지)
+    if (!document.getElementById('fmW')) return;
+    for (const i of R.active(st)) { const b = document.getElementById('fmc' + i); if (!b) continue; const [h, cl, l] = cellInfo(st, i, now); if (b.innerHTML !== h) b.innerHTML = h; const cls = 'fmc ' + cl; if (b.className !== cls) b.className = cls; if (b.getAttribute('aria-label') !== l) b.setAttribute('aria-label', l); }
+    const H = document.querySelector('#fmW .fmhead'); if (H) { const n = head(st, now); if (H.outerHTML !== n) H.outerHTML = n; }
+  }
+  function kick() { if (typeof document !== 'undefined') document.documentElement.classList.toggle('fm-on', !!document.getElementById('fmW')); }      // 앱 CSS 가 폰 좌우 여백을 줄이는 데 씀
+  if (typeof document !== 'undefined') document.addEventListener('keydown', e => {      // 밭 칸: 화살표로 옮기기
+    const b = e.target.closest && e.target.closest('.fmc'); if (!b || e.altKey || e.ctrlKey || e.metaKey) return;
+    const mv = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }[e.key]; if (!mv) return;
+    e.preventDefault(); const r = +b.dataset.r + mv[0], c = +b.dataset.c + mv[1], n = document.getElementById('fmc' + (r * T.MAX + c));
+    if (n) { b.tabIndex = -1; n.tabIndex = 0; U.k = r * T.MAX + c; n.focus(); }
+  });
+  const CSS = `.fm{display:grid;gap:10px;--fm-soil:#8B5A2B;--fm-soil2:#A9713D;--fm-wet:#5B3A1E;--fm-ink:#fff;--fm-ripe:#F5C518;--fm-grass:#7CC46A}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .fm{--fm-soil:#6E4824;--fm-soil2:#84572D;--fm-wet:#3F2914;--fm-grass:#3E7A35}}
+:root[data-theme="dark"] .fm{--fm-soil:#6E4824;--fm-soil2:#84572D;--fm-wet:#3F2914;--fm-grass:#3E7A35}
+.fmhead{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;font-size:.95rem}.fmhead b{font-size:1.1rem}
+.fmtabs{justify-self:stretch;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}.fmtabs button{white-space:nowrap;padding-left:4px;padding-right:4px}
+.fmnote{margin:0;min-height:1.4em;font-weight:600;word-break:keep-all}
+.fmyard{display:grid;grid-template-columns:26px minmax(0,1fr) 26px;grid-template-rows:28px auto 28px;gap:4px;padding:6px;border-radius:14px;background:var(--fm-grass);max-width:420px;width:100%;margin:0 auto}
+.fmslot{display:grid;place-items:center;font-size:22px;line-height:1}.fm-tl{grid-area:1/1}.fm-t{grid-area:1/2}.fm-tr{grid-area:1/3}.fm-l{grid-area:2/1}.fm-r{grid-area:2/3}.fm-bl{grid-area:3/1}.fm-b{grid-area:3/2}.fm-br{grid-area:3/3}
+.fmfield{grid-area:2/2;display:grid;grid-template-columns:repeat(var(--c),minmax(0,1fr));gap:4px}
+.fmc{position:relative;aspect-ratio:1;min-width:0;min-height:52px;border:2px solid rgba(0,0,0,.25);border-radius:10px;background:repeating-linear-gradient(0deg,var(--fm-soil) 0 8px,var(--fm-soil2) 8px 10px);color:var(--fm-ink);display:grid;place-items:center;align-content:center;gap:0;padding:2px;cursor:pointer;overflow:hidden;font:inherit}
+.fmc.grow{background:repeating-linear-gradient(0deg,var(--fm-wet) 0 8px,var(--fm-soil) 8px 10px)}
+.fmc.ripe{border-color:var(--fm-ripe);box-shadow:0 0 0 2px var(--fm-ripe) inset}
+.fme{font-size:min(30px,7.5vw);line-height:1}.fme.fmplus{color:#fff;font-weight:700;opacity:.85}.fme.dry{filter:grayscale(.75) brightness(.9)}
+.fmt{font-size:11px;font-weight:700;line-height:1.1;background:rgba(0,0,0,.55);color:#fff;border-radius:6px;padding:1px 4px;white-space:nowrap;max-width:100%;overflow:hidden}
+.fmc.ripe .fmt{background:var(--fm-ripe);color:#2A1E00}
+.fmbug{position:absolute;top:2px;right:3px;font-size:16px;line-height:1}
+.fmbar{position:absolute;left:0;bottom:0;height:4px;background:#7CF0A0}
+.fmc:focus-visible{outline:3px solid var(--fm-a,#0E6B65);outline-offset:2px}
+.fmseeds{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.fmhow{margin:0;word-break:keep-all}
+.fmlink{border:0;background:none;padding:0;color:var(--fm-a,#0E6B65);font:inherit;font-weight:700;text-decoration:underline;cursor:pointer}
+.fmlist{list-style:none;margin:0;padding:0;display:grid}.fmlist li{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--fm-line,#D3E0DB);min-width:0}.fmlist li:first-child{border-top:0}
+.fmic{font-size:28px;flex:none;width:34px;text-align:center}.fmtx{display:grid;flex:1;min-width:0;word-break:keep-all}.fmbt{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}.fmlock{text-align:right}
+.fmbox{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding-top:8px;border-top:1px solid var(--fm-line,#D3E0DB)}
+@media (max-width:420px){.fmlist li{flex-wrap:wrap}.fmbt{flex-basis:100%}}`;
+  if (typeof document !== 'undefined' && !document.getElementById('farmCss')) { const el = document.createElement('style'); el.id = 'farmCss'; el.textContent = CSS; document.head.appendChild(el); }
+  return { load: R.load, catchUp: R.catchUp, html, act, paint, focusSel, kick, summary: R.summary, U, R, T, CSS };
+})();
+/* FARM 끝 */
 /* ---------- 미니게임 ---------- */
 const MEMO_ICONS = ['tooth', 'book', 'pencil', 'bag', 'clock', 'heart', 'music', 'run'];
 const MATH_SEC = 60, WHACK_SEC = 30;
@@ -2168,6 +2580,8 @@ const GAMES = {
   land: { name: '땅따먹기', ic: 'land', desc: '땅을 차지하면 숨은 그림이 보여요 · 누르고 있는 동안 움직여요', unit: '점' },
   piano: { name: '피아노', ic: 'piano', desc: '북 박자에 맞춰 건반 콕!', unit: '점', lv: true },
   arrow: { name: '화살표 톡톡', ic: 'arrow', desc: '박자에 맞춰 9칸 화살표 톡!', unit: '점', lv: true },
+  mine: { name: '지뢰찾기', ic: 'mine', desc: '숫자를 보고 지뢰를 피해 칸을 다 열기 · 길게 누르면 깃발', unit: '초', mine: true },
+  farm: { name: '농장', ic: 'sprout', desc: '씨앗을 심고 물을 줘 키운 뒤 거둬서 팔아요 · 실제 시간으로 자라요', unit: '', farm: true },
   pet: { name: '키우기', ic: 'egg', desc: '다섯 친구 중 하나를 골라 알을 깨우고, 밥·놀이·씻기·재우기로 돌봐요', unit: '', pet: true },
 };
 /* 키우기 (코어 = PET, 원본 PetGame/pet.js): 상태는 games 문서 pet(백업에 같이 들어감). 실제 시간으로 흐르고 열 때 지난 시간만큼 한 번에 계산 */
@@ -2182,6 +2596,18 @@ function petAct(v, x) {
     if (e) { if (e.classList.contains('pet')) e.tabIndex = -1; e.focus({ preventScroll: true }); }
   }, 0);
 }
+/* 농장 (코어 = FARM, 원본 FarmGame/data.js·rules.js·view.js): 상태는 games 문서 farm(백업에 같이 들어감). 실제 시간으로 자라고 열 때 지난 시간만큼 한 번에 계산 */
+function farmState() { const now = Date.now(), st = FARM.load((S.games || {}).farm, now); FARM.catchUp(st, now); return st; }
+const farmRipe = st => FARM.R.active(st).filter(i => FARM.R.ripe(st.cells[i])).length;
+function farmSaveQuiet(st) { docs.games = { ...S.games, kind: 'games', farm: JSON.parse(JSON.stringify(st)) }; S = build(docs); localSave(); }      /* 그리는 중 저장(다시 그리지 않음) */
+function farmAct(v, x) {
+  const st = farmState(); if (FARM.act(st, v, Date.now(), x)) farmSaveQuiet(st); render();
+  setTimeout(() => { const e = document.querySelector(FARM.focusSel(v, x)) || document.querySelector('#fmW [data-v="tab"][aria-pressed="true"]'); if (e) e.focus({ preventScroll: true }); }, 0);
+}
+setInterval(() => {      /* 열어 둔 동안 10초마다 칸·날씨 새로(다시 그리지 않음), 다 큰 칸이 생기면 저장 */
+  const g = UI.game; if (UI.tab !== 'game' || !g || g.type !== 'farm' || document.hidden || !document.getElementById('fmW')) return;
+  const raw = (S.games || {}).farm, st = farmState(); FARM.paint(st, Date.now()); if (raw && farmRipe(st) !== farmRipe(FARM.load(raw, raw.last))) farmSaveQuiet(st);
+}, 10000);
 setInterval(() => { const g = UI.game; if (UI.tab === 'game' && g && g.type === 'pet' && !document.hidden && (document.activeElement || {}).id !== 'petName' && !PET.playing()) render(); }, 60000);      /* 열어 둔 동안 1분마다 수치 새로 */
 const WORD_Q = 10;
 
@@ -2232,8 +2658,9 @@ function flushPlay() {                             // 다시 그리지 않고 �
 }
 setInterval(() => {
   const g = UI.game; if (!g || g.over || document.hidden || UI.tab !== 'game') return;
-  if (g.type === 'pet') return;                                     // 키우기: 게임 시간에 안 셈(12-01 b)
+  if (g.type === 'pet' || g.type === 'farm') return;                // 키우기·농장: 게임 시간에 안 셈(12-01 b, 12-02)
   if (g.type === 'land' && !LAND.running(g.L)) return;            // 땅따먹기: 고르는 화면·멈춤 동안은 안 셈
+  if (g.type === 'mine' && !MINE.running(g.M)) return;             // 지뢰찾기: 첫 칸 열기 전·끝난 판은 안 셈
   if (GAMES[g.type].lv && !(g.A && RH[g.type]().running(g.A))) return;   // 피아노·화살표 톡톡도 같음
   playSec++;
   const left = gameTimeLeft();
@@ -2250,7 +2677,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) flush
 
 const gameOpen = () => (S.settings.gameLock === false || tasksLeft() === 0) && gameTimeLeft() > 0;
 const petOpen = () => true;      /* 키우기: 게임 시간·할 일 잠금 어느 것에도 안 막힘(12-01 c) */
-const petGoLine = '<br><button type="button" class="petgo" data-act="gstart" data-g="pet">🥚 키우기는 계속 돌볼 수 있어요 →</button>';
+const petGoLine = '<br><button type="button" class="petgo" data-act="gstart" data-g="pet">🥚 키우기는 계속 돌볼 수 있어요 →</button><br><button type="button" class="petgo" data-act="gstart" data-g="farm">🌱 농장은 계속 돌볼 수 있어요 →</button>';
 
 function mathQ() {
   let text, ans, near;
@@ -2294,16 +2721,29 @@ function startGame(type) {
     UI.game = { type, pick: true, score: 0, over: false };              // 먼저 단계 고르기
   } else if (type === 'pet') {
     UI.game = { type, over: false };                                     // 키우기: 끝이 없는 돌보기 화면
+  } else if (type === 'mine') {
+    UI.game = { type, M: MINE.newGame(), over: false };                  // 지뢰찾기: 판 위에서 끝·다시 하기(결과 화면 없음)
+  } else if (type === 'farm') {
+    UI.game = { type, over: false };                                     // 농장: 끝이 없는 돌보기 화면(시간 제한·할 일 잠금 없음)
   }
   render(); window.scrollTo(0, 0);
   if (type === 'catch') rafId = requestAnimationFrame(loopCatch);
   if (type === 'run') rafId = requestAnimationFrame(loopRun);
   if (type === 'land') landStart(UI.game);
+  if (type === 'mine') { MINE.start(UI.game.M, { onEnd: mineEnd, best: lv => lvBest(S.games || {}, 'mine', lv) }); const c = document.querySelector('#mnB [tabindex="0"]'); if (c) c.focus({ preventScroll: true }); }
+}
+/* 지뢰찾기 한 판 끝: 이기면 단계마다 가장 빠른 시간(초) = mineBest {easy, normal, hard}. 다시 그리지 않고 저장만(판은 코어가 고침) */
+function mineEnd(G) {
+  flushPlay();
+  const gs = { ...S.games, kind: 'games' }, s = MINE.sec(G, Date.now());
+  gs.plays = (gs.plays || 0) + 1;
+  if (G.won) { const o = gs.mineBest && typeof gs.mineBest === 'object' ? { ...gs.mineBest } : {}; if (!o[G.level] || s < o[G.level]) { o[G.level] = s; gs.mineBest = o; G.newBest = true; } }
+  docs.games = gs; S = build(docs); localSave();
 }
 function stopTimer() {
   if (gameTimer) { clearInterval(gameTimer); gameTimer = null; }
   if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
-  LAND.stop(); PIANO.stop(); ARROW.stop();
+  LAND.stop(); PIANO.stop(); ARROW.stop(); MINE.stop();
 }
 /* 피아노·화살표 톡톡: 고른 단계로 한 판. 최고 기록은 단계마다 따로(pianoBest·arrowBest = {easy, normal, hard}) */
 const RH = { piano: () => PIANO, arrow: () => ARROW }, rhLv = t => (UI.rhLv || {})[t] || 'easy';
@@ -2672,8 +3112,8 @@ function vGame() {
       <div class="games">${Object.entries(GAMES).map(([t, x]) => `
         <div class="gcard">${ic(x.ic)}<h3>${x.name}</h3>
           <span class="muted">${x.desc}</span>
-          <span class="muted">${x.pet ? esc(PET.summary(petState())) : t === 'word' && S.words.length < 4 ? `공부 탭에서 단어를 4개 넣으면 열려요 (지금 ${S.words.length}개)` : `최고: ${x.lv ? (lv => lv ? `<b class="num">${lvBest(gs, t, lv)}</b>${x.unit} (${PIANO.LEVELS[lv].name})` : '아직 없음')(['hard', 'normal', 'easy'].find(l => lvBest(gs, t, l))) : gs[t + 'Best'] ? `<b class="num">${gs[t + 'Best']}</b>${x.unit}` : '아직 없음'}`}</span>
-          ${x.pet ? '<span class="muted small">시간 제한 없음</span>' : ''}<button class="btn sm" data-act="gstart" data-g="${t}" ${(x.pet ? petOpen() : open) && (t !== 'word' || S.words.length >= 4) ? '' : 'disabled'}>${x.pet ? '돌보기' : '시작'}</button></div>`).join('')}
+          <span class="muted">${x.farm ? esc(FARM.summary(farmState(), Date.now())) : x.pet ? esc(PET.summary(petState())) : t === 'word' && S.words.length < 4 ? `공부 탭에서 단어를 4개 넣으면 열려요 (지금 ${S.words.length}개)` : `최고: ${x.lv || x.mine ? (lv => lv ? `<b class="num">${lvBest(gs, t, lv)}</b>${x.unit} (${PIANO.LEVELS[lv].name})` : '아직 없음')(['hard', 'normal', 'easy'].find(l => lvBest(gs, t, l))) : gs[t + 'Best'] ? `<b class="num">${gs[t + 'Best']}</b>${x.unit}` : '아직 없음'}`}</span>
+          ${x.pet || x.farm ? '<span class="muted small">시간 제한 없음</span>' : ''}<button class="btn sm" data-act="gstart" data-g="${t}" ${(x.pet || x.farm ? petOpen() : open) && (t !== 'word' || S.words.length >= 4) ? '' : 'disabled'}>${x.pet || x.farm ? '돌보기' : '시작'}</button></div>`).join('')}
       </div>
     </section>`;
   }
@@ -2720,6 +3160,8 @@ function vGame() {
     </section>`;
   }
   if (g.type === 'land') return `<section class="card">${bar}${LAND.html(g.L)}</section>`;
+  if (g.type === 'mine') return `<section class="card">${bar}${MINE.html(g.M)}</section>`;
+  if (g.type === 'farm') { const now = Date.now(), raw = (S.games || {}).farm, st = farmState(); if (!raw || raw.v !== 1 || farmRipe(st) !== farmRipe(FARM.load(raw, raw.last || now)) || st.last - (raw.last || 0) > 30 * 60e3) farmSaveQuiet(st); return `<section class="card">${bar}${FARM.html(st, now)}</section>`; }
   if (g.type === 'pet') { const st = petState(), raw = (S.games || {}).pet; if (!raw || raw.stage !== st.stage || !!raw.needName !== !!st.needName || st.last - (raw.last || 0) > 30 * 60e3) petSaveQuiet(st); return `<section class="card">${bar}${PET.html(st, Date.now())}</section>`; }
   if (G.lv) {
     if (g.pick) {
@@ -3045,8 +3487,9 @@ document.addEventListener('click', e => {
       break;
     }
     case 'allergy': { const st = clone(S.settings), n = +b.dataset.n, s = new Set(st.allergy || []); s.has(n) ? s.delete(n) : s.add(n); st.allergy = [...s].sort((a, c) => a - c); saveSettings(st); break; }
-    case 'gstart': if (b.dataset.g === 'pet' ? petOpen() : gameOpen()) startGame(b.dataset.g); else render(); break;
+    case 'gstart': if (b.dataset.g === 'pet' || b.dataset.g === 'farm' ? petOpen() : gameOpen()) startGame(b.dataset.g); else render(); break;
     case 'pet': petAct(b.dataset.v, b.dataset.x); break;
+    case 'farm': farmAct(b.dataset.v, b.dataset.x); break;
     case 'gquit': flushPlay(); stopTimer(); UI.game = null; render(); break;
     case 'rhLv': UI.rhLv = { ...UI.rhLv, [b.dataset.g]: PIANO.LEVELS[b.dataset.v] ? b.dataset.v : 'easy' }; render(); break;
     case 'rhGo': if (gameOpen() && RH[b.dataset.g]) rhGo(b.dataset.g); else { UI.game = null; render(); } break;
