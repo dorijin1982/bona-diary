@@ -432,7 +432,7 @@ details.more summary{cursor:pointer;color:var(--soft);font-size:.9rem;padding:4p
 </div></nav>
 
 <script>
-const APP_VER = '12-03 a';   // 고칠 때마다 바꿔서 핸드폰에 새 판이 왔는지 확인
+const APP_VER = '12-04 a';   // 고칠 때마다 바꿔서 핸드폰에 새 판이 왔는지 확인
 
 /* ---------- 날짜 ---------- */
 const pad = n => String(n).padStart(2, '0');
@@ -2346,7 +2346,11 @@ const FARM_DATA = (() => {
     pumpkin: { name: '호박', t: 48 * H, seed: 90, sell: 150, lv: 6, e: '🎃' },
   };
   const LEVELS = [0, 30, 100, 250, 500, 900];      // 판 돈 합(earn)이 이만큼이면 레벨 1·2·3…
-  const SIZES = [{ r: 2, c: 3, cost: 0 }, { r: 3, c: 3, cost: 50 }, { r: 3, c: 4, cost: 120 }, { r: 4, c: 4, cost: 250 }];
+  /* 밭 넓히기(r 행 × c 열). 12-04 8×8 까지 — 늘어나는 한 칸 값이 차츰 오름(4×4 까지 17~63 → 그 뒤 88~313코인).
+     호박 한 칸 하루 이익 ≈ 105코인이라 새 칸 값은 1~3일이면 돌아옴. 4×4 → 8×8 다 넓히는 데 9,850코인(호박 16칸 ≈ 6일) */
+  const SIZES = [{ r: 2, c: 3, cost: 0 }, { r: 3, c: 3, cost: 50 }, { r: 3, c: 4, cost: 120 }, { r: 4, c: 4, cost: 250 },
+    { r: 4, c: 5, cost: 350 }, { r: 5, c: 5, cost: 500 }, { r: 5, c: 6, cost: 700 }, { r: 6, c: 6, cost: 950 },
+    { r: 6, c: 7, cost: 1250 }, { r: 7, c: 7, cost: 1600 }, { r: 7, c: 8, cost: 2000 }, { r: 8, c: 8, cost: 2500 }];
   const DECOR = {      // 한 번 사면 여러 자리에 놓을 수 있음. g = 꾸미기 가게 종류(DGROUPS), big = 집처럼 크게
     flower: { name: '꽃', e: '🌷', cost: 15, g: 'n' }, path: { name: '길', e: '🪨', cost: 20, g: 'p' }, fence: { name: '울타리', e: '🪵', cost: 30, g: 'p' },
     scare: { name: '허수아비', e: '🧑‍🌾', cost: 50, g: 'p' }, house: { name: '집', e: '🏡', cost: 120, big: true, g: 'b' },
@@ -2364,7 +2368,7 @@ const FARM_DATA = (() => {
   /* 12-02 장식은 마당 어디든(자유 배치): 위치 = 마당 기준 가운데 점 x%·y%. 예전 8자리(decor{자리:종류})는 불러올 때 아래 좌표로 바꿈 */
   const LEGACY = { tl: [6, 9], t: [50, 9], tr: [94, 9], l: [5, 50], r: [95, 50], bl: [6, 94], b: [50, 94], br: [94, 94] };
   const WEATHER = { sun: { name: '맑음', e: '☀️' }, cloud: { name: '흐림', e: '☁️' }, rain: { name: '비', e: '🌧️' } };
-  return { M, H, CROPS, LEVELS, SIZES, DECOR, DGROUPS, LEGACY, MAX_DECO: 40, SCALE: [0.5, 3], WEATHER, START_COINS: 30, WATER_MS: 8 * H, WEATHER_MS: 3 * H, BUG_P: 0.08, MAX: 4 };
+  return { M, H, CROPS, LEVELS, SIZES, DECOR, DGROUPS, LEGACY, MAX_DECO: 40, SCALE: [0.5, 3], WEATHER, START_COINS: 30, WATER_MS: 8 * H, WEATHER_MS: 3 * H, BUG_P: 0.08, MAX: 8, OLD_MAX: 4 };      // MAX = 칸 번호 폭(행*MAX+열). 12-04 4 → 8, 옛 저장(cw 없음)은 OLD_MAX 폭
 })();
 /* 농장 규칙·시간 계산(화면 없음) — 표 = FARM_DATA(data.js).
    실제 시간으로 자람: 앱을 다시 열면 st.last 부터 지금까지 1분 단위로 한꺼번에 계산(최대 30일).
@@ -2378,13 +2382,17 @@ const FARM_RULES = (() => {
   const slotOf = t => Math.floor(t / T.WEATHER_MS);
   function weather(t) { const r = rnd(slotOf(t), 7919, 31); return r < 0.25 ? 'rain' : r < 0.55 ? 'cloud' : 'sun'; }
   const nextWeather = t => (slotOf(t) + 1) * T.WEATHER_MS;
-  function fresh(now) { return { v: 1, coins: T.START_COINS, earn: 0, size: 0, seeds: { lettuce: 2 }, inv: {}, cells: Array(T.MAX * T.MAX).fill(null), decos: [], own: {}, last: now, seed: Math.floor(Math.random() * 1e9) }; }
+  function fresh(now) { return { v: 1, coins: T.START_COINS, earn: 0, size: 0, seeds: { lettuce: 2 }, inv: {}, cells: Array(T.MAX * T.MAX).fill(null), cw: T.MAX, fx: 0, fy: 100, fz: 1, decos: [], own: {}, last: now, seed: Math.floor(Math.random() * 1e9) }; }
   const clampP = v => Math.min(98, Math.max(2, Math.round((+v || 0) * 10) / 10));
+  const clampF = v => Math.min(100, Math.max(0, Math.round((+v || 0) * 10) / 10));      // 12-04 밭 자리 fx·fy = 마당에서 밭을 뺀 남는 자리의 %(0 = 왼쪽·위, 100 = 오른쪽·아래) → 밭이 넓어져도 마당 밖으로 안 나감
   const clampS = v => Math.min(T.SCALE[1], Math.max(T.SCALE[0], Math.round((+v || 1) * 100) / 100));      // 장식 배율(기본 크기의 0.5~3배, 옛 자료 = 1)
   function load(raw, now) {
     if (!raw || raw.v !== 1) return fresh(now);
     const st = { ...fresh(now), ...raw, seeds: { ...(raw.seeds || {}) }, inv: { ...(raw.inv || {}) }, own: { ...(raw.own || {}) } };
-    st.cells = Array.from({ length: T.MAX * T.MAX }, (_, i) => { const p = (raw.cells || [])[i]; return p && T.CROPS[p.c] ? { ...p } : null; });
+    /* 12-04 칸 번호 = 행*폭+열. 옛 저장(cw 없음)은 폭 4 → 지금 폭(MAX 8)으로 같은 행·열에 옮김 */
+    const w = raw.cw > 0 ? raw.cw | 0 : T.OLD_MAX; st.cells = Array(T.MAX * T.MAX).fill(null); st.cw = T.MAX;
+    (raw.cells || []).forEach((p, i) => { const r = Math.floor(i / w), c = i % w; if (p && T.CROPS[p.c] && r < T.MAX && c < T.MAX) st.cells[r * T.MAX + c] = { ...p }; });
+    st.fx = raw.fx == null ? 0 : clampF(raw.fx); st.fy = raw.fy == null ? 100 : clampF(raw.fy); st.fz = clampS(raw.fz == null ? 1 : raw.fz);      // 옛 저장 = 왼쪽 아래 · 보통 크기
     st.decos = Array.isArray(raw.decos) ? raw.decos.filter(d => d && T.DECOR[d.k]).map(d => ({ id: String(d.id), k: d.k, x: clampP(d.x), y: clampP(d.y), s: clampS(d.s == null ? 1 : d.s) }))      /* 12-02 자유 배치 */
       : Object.entries(raw.decor || {}).filter(([s, k]) => T.DECOR[k] && T.LEGACY[s]).map(([s, k]) => ({ id: 'd' + s, k, x: T.LEGACY[s][0], y: T.LEGACY[s][1], s: 1 }));      // 예전 8자리 → 대략적인 좌표
     delete st.decor;
@@ -2464,13 +2472,16 @@ const FARM_RULES = (() => {
     st.decos.push({ id, k, x: clampP(x), y: clampP(y), s: 1 }); return [true, `${jo(T.DECOR[k].name, '을', '를')} 놓았어요. 끌거나 화살표로 옮겨요.`, id];
   }
   function move(st, id, x, y) { const d = st.decos.find(q => q.id === id); if (!d) return [false, '']; d.x = clampP(x); d.y = clampP(y); return [true, '']; }
+  function moveField(st, x, y) { const fx = clampF(x), fy = clampF(y); if (fx === st.fx && fy === st.fy) return [false, '']; st.fx = fx; st.fy = fy; return [true, '']; }      // 12-04 밭 덩어리 옮기기(꾸미기 화면)
+  /* 12-04 밭 배율(칸 수는 그대로, 보이는 크기만). 여기선 0.5~3 으로만 묶고, 화면 한도(칸 36px 이상·마당 안)는 view 가 재서 맞춘 값을 넘김 */
+  function zoomField(st, z) { const n = clampS(z); if (n === st.fz) return [false, '']; st.fz = n; return [true, '']; }
   function resize(st, id, s) { const d = st.decos.find(q => q.id === id); if (!d) return [false, '']; const n = clampS(s); if (n === d.s) return [false, '']; d.s = n; return [true, '']; }
   function del(st, id) { const i = st.decos.findIndex(q => q.id === id); if (i < 0) return [false, '']; const [d] = st.decos.splice(i, 1); return [true, `${jo(T.DECOR[d.k].name, '을', '를')} 뺐어요.`]; }
   function summary(st, now) {
     const idx = active(st), n = idx.filter(i => ripe(st.cells[i])).length, g = idx.filter(i => st.cells[i] && !ripe(st.cells[i])).length;
     return `💰 ${st.coins}코인 · 레벨 ${level(st)}${n ? ` · 거둘 작물 ${n}칸` : g ? ` · 자라는 칸 ${g}` : ''}`;
   }
-  return { fresh, load, catchUp, level, dims, active, ripe, pct, wet, weather, nextWeather, tap, plant, water, bug, harvest, buySeed, sell, expand, buyDecor, put, move, resize, del, clampP, clampS, summary, STEP };
+  return { fresh, load, catchUp, level, dims, active, ripe, pct, wet, weather, nextWeather, tap, plant, water, bug, harvest, buySeed, sell, expand, buyDecor, put, move, moveField, zoomField, resize, del, clampP, clampS, clampF, summary, STEP };
 })();
 /* 농장 화면·키보드·CSS — 규칙 = FARM_RULES(rules.js), 표 = FARM_DATA(data.js).
    앱이 할 일: st = FARM.load(저장값, now) → FARM.catchUp(st, now) → 화면에 FARM.html(st, now).
@@ -2490,27 +2501,45 @@ const FARM = (() => {
     if (!p) { const s = U.sel && T.CROPS[U.sel]; return [`<span class="fme fmplus" aria-hidden="true">＋</span><span class="fmt">빈 밭</span>`, 'empty', `${pos} 빈 밭${s ? `, 누르면 ${s.name} 심기` : ''}`]; }
     const C = T.CROPS[p.c], s = stage(p), v = R.pct(p), w = R.wet(p, now), ripe = s === 3;
     const em = ripe ? C.e : ['🫘', '🌱', '🌿'][s];
-    const tag = ripe ? '수확!' : w ? '💧' + v + '%' : '🥀 마름';
+    const tag = ripe ? '수확!' : w ? `<span class="fmi">💧</span>${v}%` : '<span class="fmi">🥀</span>마름';      // 12-04 칸이 좁으면(8×8·좁은 폰) 아이콘(.fmi)은 CSS 로 숨김
     const say = ripe ? `${C.name} 다 컸어요, 누르면 수확` : w ? `${C.name} ${STG[s]} 자라는 중 ${v}%, 물 있음` : `${C.name} ${STG[s]} 시듦 ${v}%, 물이 말라 멈춤, 누르면 물 주기`;
     return [`<span class="fme${!ripe && !w ? ' dry' : ''}" aria-hidden="true">${em}</span>${p.bug ? '<span class="fmbug" aria-hidden="true">🐛</span>' : ''}<span class="fmt">${tag}</span>${ripe ? '' : `<i class="fmbar" style="width:${v}%"></i>`}`,
       ripe ? 'ripe' : w ? 'grow' : 'dry', `${pos} ${say}${p.bug ? ', 벌레 있음, 누르면 벌레 잡기' : ''}`];
   }
+  /* 12-03 머리 줄 높이 고정: 날씨 글은 1분마다 길이가 바뀌고(남은 시간)·비면 한 마디 더 붙어, 한 줄↔두 줄을 오가며 아래 밭을 27px씩 밀고 당겼음
+     (사파리는 스크롤 고정 기능이 없어 밭이 그대로 움직이고, 크롬도 맨 아래에선 scrollY 가 줄어듦). → 가장 긴 날씨 글들을 안 보이게 같은 칸에 겹쳐
+     두어 칸 크기를 늘 '가장 긴 글' 기준으로(화면 폭이 달라도 그 폭에 맞게), 1분마다 바꾸는 건 #fmWx 글자만 */
+  const wxText = (k, lt) => `${T.WEATHER[k].e} ${T.WEATHER[k].name} · ${lt} 뒤 바뀜${k === 'rain' ? ' · 비가 와서 물이 차요' : ''}`;
+  const WX_SIZER = Object.keys(T.WEATHER).map(k => `<span>${wxText(k, tm(T.WEATHER_MS - T.M))}</span>`).join('');      // 남은 시간이 가장 긴 글('2시간 59분')
+  const wxNow = now => wxText(R.weather(now), left(R.nextWeather(now) - now));
   function head(st, now) {
-    const W = T.WEATHER[R.weather(now)];
-    return `<div class="fmhead"><span><b class="num" id="fmCoin">${st.coins}</b>코인 💰</span><span>레벨 <b class="num">${R.level(st)}</b></span>
-      <span id="fmWx">${W.e} ${W.name} · ${left(R.nextWeather(now) - now)} 뒤 바뀜${R.weather(now) === 'rain' ? ' · 비가 와서 물이 차요' : ''}</span></div>`;
+    return `<div class="fmhead"><span><b class="num" id="fmCoin">${st.coins}</b>코인 💰</span><span>레벨 <b class="num" id="fmLv">${R.level(st)}</b></span>
+      <span class="fmwx"><span class="fmsz" aria-hidden="true">${WX_SIZER}</span><span id="fmWx">${wxNow(now)}</span></span></div>`;
   }
   const tabBtn = (k, t) => `<button type="button" data-act="farm" data-v="tab" data-x="${k}" aria-pressed="${U.tab === k}">${t}</button>`;
   function area(x, y) { const h = x < 34 ? '왼쪽' : x > 66 ? '오른쪽' : '가운데', v = y < 34 ? '위쪽' : y > 66 ? '아래쪽' : '가운데'; return h === '가운데' && v === '가운데' ? '마당 가운데' : `마당 ${v} ${h}`; }
   const szTxt = s => s === 1 ? '보통 크기' : `${s > 1 ? '크게' : '작게'} ${+(+s).toFixed(1)}배`;
   function yard(st, now, mode) {      // mode: field(밭 칸 누르기) | deco(장식 놓기·옮기기)
     const { r, c } = R.dims(st), ids = R.active(st), dm = mode === 'deco'; if (!ids.includes(U.k)) U.k = ids[0];
-    const cells = ids.map(i => { const [h, cl, l] = cellInfo(st, i, now); return `<button type="button" class="fmc ${cl}" id="fmc${i}" data-act="farm" data-v="cell" data-x="${i}" data-r="${Math.floor(i / T.MAX)}" data-c="${i % T.MAX}" tabindex="${!dm && i === U.k ? 0 : -1}" aria-label="${l}">${h}</button>`; }).join('');
+    const cells = ids.map(i => { const [h, cl, l] = cellInfo(st, i, now); return dm ? `<span class="fmc ${cl}">${h}</span>`      // 꾸미기 화면: 칸은 그림만(누르기 없음), 밭 덩어리째 옮김
+      : `<button type="button" class="fmc ${cl}" id="fmc${i}" data-act="farm" data-v="cell" data-x="${i}" data-r="${Math.floor(i / T.MAX)}" data-c="${i % T.MAX}" tabindex="${i === U.k ? 0 : -1}" aria-label="${l}">${h}</button>`; }).join('');
+    const fa = !dm ? `role="group" aria-label="밭 ${r}×${c}. 화살표로 칸을 옮기고 Enter: 빈 칸 심기 · 자라는 칸 물 주기 · 다 큰 칸 수확 · 벌레 잡기"`
+      : `id="fmField" data-deco="${FID}" tabindex="0" role="button" aria-label="${fLabel(r, c, st.fx, st.fy, st.fz)}${U.item === FID ? ', 골랐어요' : ''}"`;      // 12-04 밭 자유 배치·크기(장식처럼, 빼기만 없음)
     const decos = st.decos.map(d => { const D = T.DECOR[d.k], cls = `fmdeco${D.big ? ' big' : ''}${dm && U.item === d.id ? ' on' : ''}`, pos = `--x:${d.x}%;--y:${d.y}%;--s:${d.s || 1}`;      // 화면에선 CSS clamp 로 장식 크기만큼 마당 안에 가둠(폭이 바뀌어도), 크기 = 마당 폭 비례 × 배율
       return dm ? `<button type="button" class="${cls}" id="fmd-${d.id}" data-deco="${d.id}" data-k="${d.k}" style="${pos}" aria-label="${D.name}, ${szTxt(d.s || 1)}, ${area(d.x, d.y)}${U.item === d.id ? ', 골랐어요' : ''}">${D.e}</button>` : `<span class="${cls}" style="${pos}" aria-hidden="true">${D.e}</span>`; }).join('');
     return `<div class="fmyard ${dm ? 'fmD' : 'fmF'}${dm && U.pick ? ' picking' : ''}${dm && U.item ? ' sel' : ''}" id="fmYard">
-      <div class="fmfield" role="group" ${dm ? 'aria-hidden="true"' : `aria-label="밭 ${r}×${c}. 화살표로 칸을 옮기고 Enter: 빈 칸 심기 · 자라는 칸 물 주기 · 다 큰 칸 수확 · 벌레 잡기"`} style="--c:${c}">${cells}</div>${decos}</div>`;
+      <div class="fmfield${dm ? ' mv' : ''}${dm && U.item === FID ? ' on' : ''}" ${fa} style="--c:${c};--r:${r};--fx:${st.fx};--fy:${st.fy};--fs:${st.fz}">${cells}</div>${decos}</div>`;
   }
+  const FID = '@field', qs = id => id === FID ? '#fmField' : '#fmd-' + id;      // 고른 것 = 장식 id 또는 밭(FID)
+  const fLabel = (r, c, x, y, z) => `밭 ${r}×${c}, ${szTxt(+z || 1)}, ${area(x, y)}. 끌거나 화살표로 옮겨요(Shift+화살표는 크게), +/− 크기`;
+  /* 12-04 밭 배율 한도(화면에서 잼): 한 칸 = 기본 칸(마당 폭 8칸 기준) × 배율. 아래 = 칸 36px(손가락 누르기, 좁은 폰은 기본 칸), 위 = 밭이 마당 폭에 꽉 참 */
+  const FMIN_PX = 36;
+  function zLim(c) {
+    const y = typeof document !== 'undefined' && document.getElementById('fmYard'), W = y ? y.getBoundingClientRect().width : 0; if (!W) return T.SCALE;
+    const cs = getComputedStyle(y), p = parseFloat(cs.getPropertyValue('--p')) || 0, g = parseFloat(cs.getPropertyValue('--g')) || 0, base = (W - 2 * p - 7 * g) / 8, max = (W - 2 * p - (c - 1) * g) / c;
+    return [Math.max(T.SCALE[0], Math.ceil(Math.min(FMIN_PX, base) / base * 100) / 100), Math.min(T.SCALE[1], Math.floor(max / base * 100) / 100)];
+  }
+  const zFit = (z, c) => { const [a, b] = zLim(c); return Math.min(b, Math.max(a, Math.round(z * 100) / 100)); };
   function seedsHtml(st) {
     const seeds = Object.keys(T.CROPS).filter(k => st.seeds[k] > 0);      // 고른 씨앗을 먼저 정해야 빈 칸 이름에 '누르면 ○○ 심기'가 들어감
     if (U.sel && !(st.seeds[U.sel] > 0)) U.sel = seeds[0] || ''; if (!U.sel && seeds.length) U.sel = seeds[0];
@@ -2527,7 +2556,7 @@ const FARM = (() => {
     return `<ul class="fmlist">${Object.entries(T.CROPS).map(([k, C]) => `<li><span class="fmic" aria-hidden="true">${C.e}</span><span class="fmtx"><b>${C.name}</b><span class="small">${tm(C.t)} · 씨앗 ${C.seed}코인 · 거두면 2개 × ${C.sell}코인</span></span>
         ${L >= C.lv ? `<span class="fmbt"><button type="button" class="btn sm" data-act="farm" data-v="buy" data-x="${k}" ${st.coins < C.seed ? 'disabled' : ''}>1개 ${C.seed}</button><button type="button" class="btn ghost sm" data-act="farm" data-v="buy5" data-x="${k}" ${st.coins < C.seed * 5 ? 'disabled' : ''}>5개 ${C.seed * 5}</button></span>` : `<span class="small fmlock">🔒 레벨 ${C.lv}에 열려요</span>`}</li>`).join('')}</ul>
       <div class="fmbox"><b>밭 넓히기</b> <span class="small">지금 ${d.r}×${d.c}칸</span>
-        ${nx ? `<button type="button" class="btn sm" data-act="farm" data-v="expand" ${st.coins < nx.cost ? 'disabled' : ''}>${nx.r}×${nx.c}로 넓히기 ${nx.cost}코인</button>` : '<span class="small">가장 넓어요(4×4)</span>'}</div>
+        ${nx ? `<button type="button" class="btn sm" data-act="farm" data-v="expand" ${st.coins < nx.cost ? 'disabled' : ''}>${nx.r}×${nx.c}로 넓히기 ${nx.cost}코인</button>` : `<span class="small">가장 넓어요(${d.r}×${d.c})</span>`}</div>
       <p class="small">레벨은 판 돈이 쌓이면 올라요(지금까지 ${st.earn || 0}코인${T.LEVELS[L] != null ? `, 다음 레벨 ${T.LEVELS[L]}코인` : ''}).</p>`;
   }
   function barn(st) {
@@ -2537,13 +2566,15 @@ const FARM = (() => {
       : '<p class="small">창고가 비었어요. 다 큰 작물을 거두면 여기 쌓여요.</p>';
   }
   function decor(st, now) {
-    const it = U.item && st.decos.find(d => d.id === U.item); if (!it) U.item = '';
-    return `<p class="small" style="margin:0;word-break:keep-all">장식을 [고르기] 하고 마당(초록)을 누르면 그 자리에 놓여요. 놓인 장식은 끌어서 옮기고, 누르면 [빼기]·크기 단추가 나와요. 고른 장식은 두 손가락으로 벌리거나 오므려(PC 는 휠) 크기를 바꿔요. 키보드: Tab 으로 장식 → 화살표로 옮기기(Shift+화살표는 크게) · +/− 크기 · Delete 빼기.</p>
+    const fi = U.item === FID, it = !fi && U.item && st.decos.find(d => d.id === U.item); if (!it && !fi) U.item = '';
+    const id = fi ? FID : it && it.id, szB = `<button type="button" class="btn ghost sm" data-act="farm" data-v="shrink" data-x="${id}" aria-label="작게" title="작게">−</button><button type="button" class="btn ghost sm" data-act="farm" data-v="grow" data-x="${id}" aria-label="크게" title="크게">＋</button>`;
+    return `<p class="small" style="margin:0;word-break:keep-all">장식을 [고르기] 하고 마당(초록)을 누르면 그 자리에 놓여요. 놓인 장식은 끌어서 옮기고, 누르면 [빼기]·크기 단추가 나와요. 밭도 장식처럼 끌어서 옮기고 크기를 바꿔요(칸 수는 그대로). 고른 장식·밭은 두 손가락으로 벌리거나 오므려(PC 는 휠) 크기를 바꿔요. 키보드: Tab 으로 장식·밭 → 화살표로 옮기기(Shift+화살표는 크게) · +/− 크기 · Delete 빼기.</p>
       ${yard(st, now, 'deco')}
-      ${it ? `<div class="fmbox"><span>고른 장식: <b>${T.DECOR[it.k].name}</b> <span class="small">(${szTxt(it.s || 1)} · ${area(it.x, it.y)})</span></span><span class="fmbt"><button type="button" class="btn ghost sm" data-act="farm" data-v="shrink" data-x="${it.id}" aria-label="작게" title="작게">−</button><button type="button" class="btn ghost sm" data-act="farm" data-v="grow" data-x="${it.id}" aria-label="크게" title="크게">＋</button><button type="button" class="btn ghost sm" data-act="farm" data-v="del" data-x="${it.id}">빼기</button><button type="button" class="btn ghost sm" data-act="farm" data-v="unpick" data-x="${it.id}">다 됐어요</button></span></div>` : ''}
+      ${it ? `<div class="fmbox"><span>고른 장식: <b>${T.DECOR[it.k].name}</b> <span class="small">(${szTxt(it.s || 1)} · ${area(it.x, it.y)})</span></span><span class="fmbt">${szB}<button type="button" class="btn ghost sm" data-act="farm" data-v="del" data-x="${it.id}">빼기</button><button type="button" class="btn ghost sm" data-act="farm" data-v="unpick" data-x="${it.id}">다 됐어요</button></span></div>`
+      : fi ? `<div class="fmbox"><span>고른 것: <b>밭</b> <span class="small">(${szTxt(st.fz)} · ${area(st.fx, st.fy)})</span></span><span class="fmbt">${szB}<button type="button" class="btn ghost sm" data-act="farm" data-v="unpick" data-x="${FID}">다 됐어요</button></span></div>` : ''}
       <div class="seg fmdg" role="group" aria-label="장식 종류">${T.DGROUPS.map(([g, t]) => `<button type="button" data-act="farm" data-v="dg" data-x="${g}" aria-pressed="${U.dg === g}">${t}</button>`).join('')}</div>
-      <ul class="fmlist">${Object.entries(T.DECOR).filter(([, D]) => D.g === U.dg).map(([k, D]) => `<li><span class="fmic" aria-hidden="true">${D.e}</span><span class="fmtx"><b>${D.name}</b><span class="small">${st.own[k] ? `가지고 있어요 · 마당에 ${st.decos.filter(d => d.k === k).length}개` : D.cost + '코인'}</span></span>
-        <span class="fmbt">${st.own[k] ? `<button type="button" class="btn sm" data-act="farm" data-v="pick" data-x="${k}" aria-pressed="${U.pick === k}">${U.pick === k ? '마당을 눌러요' : '고르기'}</button><button type="button" class="btn ghost sm" data-act="farm" data-v="center" data-x="${k}">가운데에 놓기</button>` : `<button type="button" class="btn ghost sm" data-act="farm" data-v="decor" data-x="${k}" ${st.coins < D.cost ? 'disabled' : ''}>사기 ${D.cost}</button>`}</span></li>`).join('')}</ul>`;
+      <div class="fmdgs">${[U.dg, ...T.DGROUPS.map(g => g[0]).filter(g => g !== U.dg)].map(g => `<ul class="fmlist"${g === U.dg ? '' : ' aria-hidden="true" inert'}>${Object.entries(T.DECOR).filter(([, D]) => D.g === g).map(([k, D]) => `<li><span class="fmic" aria-hidden="true">${D.e}</span><span class="fmtx"><b>${D.name}</b><span class="small">${st.own[k] ? `가지고 있어요 · 마당에 ${st.decos.filter(d => d.k === k).length}개` : D.cost + '코인'}</span></span>
+        <span class="fmbt">${st.own[k] ? `<button type="button" class="btn sm" data-act="farm" data-v="pick" data-x="${k}" aria-pressed="${U.pick === k}">${U.pick === k ? '마당을 눌러요' : '고르기'}</button><button type="button" class="btn ghost sm" data-act="farm" data-v="center" data-x="${k}">가운데에 놓기</button>` : `<button type="button" class="btn ghost sm" data-act="farm" data-v="decor" data-x="${k}" ${st.coins < D.cost ? 'disabled' : ''}>사기 ${D.cost}</button>`}</span></li>`).join('')}</ul>`).join('')}</div>`;      // 12-03 종류 네 목록을 같은 칸에 겹쳐 두고 고른 것만 보임 → 종류를 바꿔도 목록 높이(= 가장 긴 종류) 그대로, 맨 아래에서 눌러도 화면이 안 튐
   }
   function html(st, now) {
     const body = U.tab === 'shop' ? shop(st) : U.tab === 'barn' ? barn(st) : U.tab === 'decor' ? decor(st, now) : field(st, now);
@@ -2556,6 +2587,7 @@ const FARM = (() => {
     if (v === 'tab') { U.tab = x; U.note = ''; U.pick = ''; U.item = ''; return false; }
     if (v === 'sel') { U.sel = x; U.note = `${T.CROPS[x].name} 씨앗을 골랐어요. 빈 칸을 눌러 심어요.`; return false; }
     if (v === 'pick') { U.pick = U.pick === x ? '' : x; U.item = ''; U.note = U.pick ? `${T.DECOR[x].name}: 마당(초록)에서 놓을 곳을 눌러요.` : ''; return false; }
+    if (v === 'item' && x === FID) { U.item = x; U.pick = ''; U.note = '밭을 골랐어요. 끌거나 화살표로 옮기고, −/＋로 크기를 바꿔요(칸 수는 그대로).'; return false; }
     if (v === 'item') { U.item = x; U.pick = ''; const d = st.decos.find(q => q.id === x); U.note = d ? `${T.DECOR[d.k].name}을(를) 골랐어요. 끌거나 화살표로 옮기고, [빼기]로 빼요.`.replace(/(.)을\(를\)/, (m, ch) => ch + ((ch.charCodeAt(0) - 0xAC00) % 28 ? '을' : '를')) : ''; return false; }
     if (v === 'unpick') { U.item = ''; U.note = ''; return false; }
     if (v === 'dg') { U.dg = x; return false; }      // 꾸미기 가게 종류(자연·건물·동물·소품) — 고른 장식·놓을 장식은 그대로
@@ -2569,27 +2601,38 @@ const FARM = (() => {
       const [id, px, py, ps] = String(x).split(':'); res = R.move(st, id, +px, +py); if (v === 'pose' && R.resize(st, id, +ps)[0]) res[0] = true; U.item = id;
       const d = st.decos.find(q => q.id === id); if (d) res[1] = `${T.DECOR[d.k].name}: ${v === 'pose' ? szTxt(d.s) + ', ' : ''}${area(d.x, d.y)}`;
     }
+    else if ((v === 'size' || v === 'grow' || v === 'shrink') && String(x).split(':')[0] === FID) {      // 12-04 밭 크기: 화면 한도(zLim) 안으로 맞춰 저장
+      const s0 = st.fz, want = v === 'size' ? +String(x).split(':')[1] : v === 'grow' ? s0 * 1.2 : s0 / 1.2, z = zFit(want, R.dims(st).c); U.item = FID; res = R.zoomField(st, z);
+      res[1] = `밭: ${szTxt(st.fz)}${Math.abs(z - want) > 0.005 && st.fz === z ? (want > z ? ' — 더 크면 마당에 안 들어가요' : ` — 더 작으면 칸이 ${FMIN_PX}px 보다 작아져요`) : ''}`;
+    }
+    else if (v === 'fpose') { const [px, py, pz] = String(x).split(':'); res = R.moveField(st, +px, +py); if (R.zoomField(st, zFit(+pz, R.dims(st).c))[0]) res[0] = true; U.item = FID; res[1] = `밭: ${szTxt(st.fz)}, ${area(st.fx, st.fy)}`; }      // 키보드·휠: 자리 + 크기
     else if (v === 'size' || v === 'grow' || v === 'shrink') {      // 크기: 핀치·휠·+/− 키는 'size'(id:배율), 단추는 grow/shrink(1.2배씩)
       const [id, sv] = String(x).split(':'), d = st.decos.find(q => q.id === id); U.item = id;
       if (d) { const s0 = d.s || 1, want = v === 'size' ? +sv : v === 'grow' ? s0 * 1.2 : s0 / 1.2; res = R.resize(st, id, want); res[1] = `${T.DECOR[d.k].name}: ${szTxt(d.s)}${!res[0] && (want > s0 ? d.s >= T.SCALE[1] : d.s <= T.SCALE[0]) ? (want > s0 ? ` — ${T.SCALE[1]}배까지예요` : ` — ${T.SCALE[0]}배까지예요`) : ''}`; }
     }
+    else if (v === 'fmove') { const [px, py] = String(x).split(':'); res = R.moveField(st, +px, +py); U.item = FID; U.pick = ''; res[1] = `밭: ${area(st.fx, st.fy)}`; }      // 12-04 밭 덩어리 옮기기(끌기·화살표)
     else if (v === 'del') { res = R.del(st, x); U.item = ''; }
     if (res[1]) U.note = res[1];
     return res[0];
   }
   function focusSel(v, x) {
-    if (v === 'cell') return '#fmc' + x; if (v === 'expand') return `[data-act="farm"][data-v="${v}"]`;
-    if (v === 'center' || v === 'put') return '#fmd-' + U.item; if (v === 'move' || v === 'pose' || v === 'size') return '#fmd-' + String(x).split(':')[0];
+    if (v === 'cell') return '#fmc' + x; if (v === 'fmove' || v === 'fpose') return '#fmField'; if (v === 'expand') return `[data-act="farm"][data-v="${v}"]`;
+    if (v === 'center' || v === 'put') return '#fmd-' + U.item; if (v === 'move' || v === 'pose' || v === 'size') return qs(String(x).split(':')[0]);
     if (v === 'grow' || v === 'shrink') return `#fmW [data-v="${v}"]`;      // 한도면 단추는 그대로 두고 알림에 'n배까지예요'
-    if (v === 'item') return '#fmW [data-act="farm"][data-v="del"]'; if (v === 'unpick') return '#fmd-' + x; if (v === 'del') return '#fmYard button.fmdeco';
+    if (v === 'item') return `#fmW [data-act="farm"][data-v="${x === FID ? 'grow' : 'del'}"]`; if (v === 'unpick') return qs(x); if (v === 'del') return '#fmYard button.fmdeco';
     return `[data-act="farm"][data-v="${v}"][data-x="${x}"]`;
   }
   function paint(st, now) {      // 칸·날씨·코인만 고침(포커스 유지)
     if (!document.getElementById('fmW')) return;
     for (const i of R.active(st)) { const b = document.getElementById('fmc' + i); if (!b) continue; const [h, cl, l] = cellInfo(st, i, now); if (b.innerHTML !== h) b.innerHTML = h; const cls = 'fmc ' + cl; if (b.className !== cls) b.className = cls; if (b.getAttribute('aria-label') !== l) b.setAttribute('aria-label', l); }
-    const H = document.querySelector('#fmW .fmhead'); if (H) { const n = head(st, now); if (H.outerHTML !== n) H.outerHTML = n; }
+    for (const [id, t] of [['fmCoin', String(st.coins)], ['fmLv', String(R.level(st))], ['fmWx', wxNow(now)]]) { const e = document.getElementById(id); if (e && e.textContent !== t) e.textContent = t; }      // 12-03 머리 줄은 글자만(칸 크기는 그대로)
   }
-  function kick() { if (typeof document !== 'undefined') document.documentElement.classList.toggle('fm-on', !!document.getElementById('fmW')); }      // 앱 CSS 가 폰 좌우 여백을 줄이는 데 씀
+  function fitTag(fd) {      // 12-04 칸 안 상태 글이 안 잘리게: 가장 긴 글을 실제 글꼴로 재서, 칸보다 넓으면 아이콘(💧🥀)을(tight), '빈 밭'도 넓으면 그 글을(tiny) 숨김
+    const c = fd && fd.querySelector('.fmc'); if (!c) return; fd.classList.remove('tight', 'tiny'); const room = c.clientWidth - 2;      // 재기 전에 숨김을 풀어야 잼
+    const w = h => { const t = document.createElement('span'); t.className = 'fmt'; t.style.cssText = 'position:absolute;visibility:hidden;max-width:none'; t.innerHTML = h; c.appendChild(t); const v = t.getBoundingClientRect().width; t.remove(); return v; };
+    fd.classList.toggle('tight', Math.max(w('<span class="fmi">🥀</span>마름'), w('<span class="fmi">💧</span>99%')) > room); fd.classList.toggle('tiny', w('빈 밭') > room);
+  }
+  function kick() { if (typeof document !== 'undefined') { document.documentElement.classList.toggle('fm-on', !!document.getElementById('fmW')); fitTag(document.querySelector('#fmYard .fmfield')); } }      // 앱 CSS 가 폰 좌우 여백을 줄이는 데 씀
   if (typeof document !== 'undefined') document.addEventListener('keydown', e => {      // 밭 칸: 화살표로 옮기기
     const b = e.target.closest && e.target.closest('.fmc'); if (!b || e.altKey || e.ctrlKey || e.metaKey) return;
     const mv = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }[e.key]; if (!mv) return;
@@ -2608,18 +2651,26 @@ const FARM = (() => {
   const setP = (el, x, y) => { el.style.setProperty('--x', x + '%'); el.style.setProperty('--y', y + '%'); };
   let drag = null, keyT = 0, keyEl = null, ate = false, pinch = null;
   const tch = new Map();      // 마당 위 손가락들(두 손가락 크기 조절)
-  const sOf = el => parseFloat(el.style.getPropertyValue('--s')) || 1;
-  function setS(el, s) { el.style.setProperty('--s', s); const D = T.DECOR[el.dataset.k]; if (D) el.setAttribute('aria-label', `${D.name}, ${szTxt(s)}, ${area(pctOf(el, 'left'), pctOf(el, 'top'))}`); }
+  const sOf = el => parseFloat(el.style.getPropertyValue(el.id === 'fmField' ? '--fs' : '--s')) || 1;      // 12-04 밭(#fmField)은 --fs, 장식은 --s
+  function setS(el, s) {
+    if (el.id === 'fmField') { const z = zFit(s, +el.style.getPropertyValue('--c') || 1); el.style.setProperty('--fs', z); const [x, y] = fOf(el); el.setAttribute('aria-label', fLabel(el.style.getPropertyValue('--r'), el.style.getPropertyValue('--c'), x, y, z)); fitTag(el); return; }      // 밭 배율은 화면 한도 안으로
+    el.style.setProperty('--s', s); const D = T.DECOR[el.dataset.k]; if (D) el.setAttribute('aria-label', `${D.name}, ${szTxt(s)}, ${area(pctOf(el, 'left'), pctOf(el, 'top'))}`); }
   function poseLater(el, ms) {      // 화살표·+/−·휠: 화면만 바꾸고 멈춘 뒤 위치·크기를 한 번에 저장
-    clearTimeout(keyT); keyEl = el; keyT = setTimeout(() => { const k = keyEl; keyEl = null; if (k && k.isConnected) call('pose', `${k.dataset.deco}:${pctOf(k, 'left')}:${pctOf(k, 'top')}:${sOf(k)}`); }, ms);
+    clearTimeout(keyT); keyEl = el; keyT = setTimeout(() => { const k = keyEl; keyEl = null; if (k && k.isConnected) k.id === 'fmField' ? call('fpose', `${fOf(k).join(':')}:${sOf(k)}`) : call('pose', `${k.dataset.deco}:${pctOf(k, 'left')}:${pctOf(k, 'top')}:${sOf(k)}`); }, ms);
   }
+  /* 12-04 밭 덩어리 옮기기: 자리 = 남는 자리의 %(--fx·--fy). 남는 자리(px) = 마당 − 여백 2개 − 밭 */
+  const fOf = el => [parseFloat(el.style.getPropertyValue('--fx')) || 0, parseFloat(el.style.getPropertyValue('--fy')) || 0];
+  function setF(el, x, y) { el.style.setProperty('--fx', x); el.style.setProperty('--fy', y); el.setAttribute('aria-label', fLabel(el.style.getPropertyValue('--r'), el.style.getPropertyValue('--c'), x, y, sOf(el))); }
+  function freeOf(el) { const yd = el.parentElement, Y = yd.getBoundingClientRect(), F = el.getBoundingClientRect(), p = parseFloat(getComputedStyle(yd).getPropertyValue('--p')) || 0; return [Y.width - 2 * p - F.width, Y.height - 2 * p - F.height]; }
+  const fStep = (v, px, free) => free > 0.5 ? R.clampF(v + px / free * 100) : v;
   if (typeof document !== 'undefined') {
+    addEventListener('resize', () => fitTag(document.querySelector('#fmYard .fmfield')));      // 폰 돌리기 등 폭이 바뀌면 칸 글 다시 맞춤
     document.addEventListener('pointerdown', e => {      // 두 번째 손가락이 닿으면 끌기 대신 크기 조절(대상 = 끌던 장식, 없으면 고른 장식)
       if (e.pointerType !== 'touch') return; const yd = e.target.closest && e.target.closest('#fmYard.fmD'); if (!yd) return;
       if (e.isPrimary) { tch.clear(); pinch = null; }      // 새 손짓의 첫 손가락: 남은 기록 비움
       tch.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (tch.size !== 2 || pinch) return;
-      const el = drag ? drag.el : U.item && document.getElementById('fmd-' + U.item); if (!el) return;
-      if (drag) { setP(drag.el, drag.ox, drag.oy); drag.el.classList.remove('drag'); drag = null; }      // 끌던 건 제자리로(크기만 바꿈)
+      const el = drag ? drag.el : U.item && document.querySelector(qs(U.item)); if (!el) return;
+      if (drag) { drag.f ? setF(drag.el, drag.ox, drag.oy) : setP(drag.el, drag.ox, drag.oy); drag.el.classList.remove('drag'); drag = null; }      // 끌던 건 제자리로(크기만 바꿈)
       const [a, b] = [...tch.values()]; pinch = { el, d0: Math.max(10, Math.hypot(a.x - b.x, a.y - b.y)), s0: sOf(el) }; el.classList.add('drag');
     }, true);
     document.addEventListener('pointermove', e => {
@@ -2633,15 +2684,16 @@ const FARM = (() => {
       if (sOf(p.el) !== p.s0) call('size', `${p.el.dataset.deco}:${sOf(p.el)}`);
     };
     document.addEventListener('pointerup', tEnd, true); document.addEventListener('pointercancel', tEnd, true);
-    document.addEventListener('wheel', e => {      // PC: 고른 장식 위에서 휠 = 크기
-      const el = e.target.closest && e.target.closest('#fmYard.fmD button.fmdeco.on'); if (!el) return;
+    document.addEventListener('wheel', e => {      // PC: 고른 장식·밭 위에서 휠 = 크기
+      const el = e.target.closest && e.target.closest('#fmYard.fmD button.fmdeco.on, #fmYard.fmD #fmField.on'); if (!el) return;
       e.preventDefault(); setS(el, R.clampS(sOf(el) * Math.exp(-e.deltaY * 0.0015))); poseLater(el, 350);
     }, { passive: false });
     document.addEventListener('pointerdown', e => {
-      if (pinch) return;
-      const el = e.target.closest && e.target.closest('#fmYard.fmD button.fmdeco'); if (!el || e.button > 0) return;
+      if (pinch || !e.target.closest || e.button > 0) return;
+      const fe = e.target.closest('#fmYard.fmD #fmField'), el = fe || e.target.closest('#fmYard.fmD button.fmdeco'); if (!el) return;
       const yd = el.parentElement, Y = yd.getBoundingClientRect(); ate = false;
-      drag = { el, yd, id: el.dataset.deco, sx: e.clientX, sy: e.clientY, ox: pctOf(el, 'left'), oy: pctOf(el, 'top'), W: Y.width, H: Y.height, moved: false, pid: e.pointerId };
+      if (fe) { const [ox, oy] = fOf(fe), [W, H] = freeOf(fe); drag = { f: true, el, sx: e.clientX, sy: e.clientY, ox, oy, W, H, moved: false, pid: e.pointerId }; }
+      else drag = { el, yd, id: el.dataset.deco, sx: e.clientX, sy: e.clientY, ox: pctOf(el, 'left'), oy: pctOf(el, 'top'), W: Y.width, H: Y.height, moved: false, pid: e.pointerId };
       try { el.setPointerCapture(e.pointerId); } catch (_) { }
     });
     document.addEventListener('pointermove', e => {
@@ -2649,20 +2701,32 @@ const FARM = (() => {
       const dx = e.clientX - drag.sx, dy = e.clientY - drag.sy; if (!drag.moved && Math.hypot(dx, dy) < 5) return;
       if (!drag.moved) { drag.moved = true; drag.el.classList.add('drag'); }
       e.preventDefault();
+      if (drag.f) { setF(drag.el, fStep(drag.ox, dx, drag.W), fStep(drag.oy, dy, drag.H)); return; }
       const [x, y] = lim(drag.el, drag.yd, drag.ox + dx / drag.W * 100, drag.oy + dy / drag.H * 100); setP(drag.el, x, y);
     });
     const end = e => {
       if (!drag || e.pointerId !== drag.pid) return; const d = drag; drag = null; d.el.classList.remove('drag');
-      if (d.moved && e.type === 'pointerup') { ate = true; setTimeout(() => { ate = false; }, 60); call('move', `${d.id}:${pctOf(d.el, 'left')}:${pctOf(d.el, 'top')}`); }
-      else if (d.moved) setP(d.el, d.ox, d.oy);      // 취소되면 제자리
+      if (d.moved && e.type === 'pointerup') { ate = true; setTimeout(() => { ate = false; }, 60); call(d.f ? 'fmove' : 'move', d.f ? fOf(d.el).join(':') : `${d.id}:${pctOf(d.el, 'left')}:${pctOf(d.el, 'top')}`); }
+      else if (d.moved) d.f ? setF(d.el, d.ox, d.oy) : setP(d.el, d.ox, d.oy);      // 취소되면 제자리
     };
     document.addEventListener('pointerup', end); document.addEventListener('pointercancel', end);
     document.addEventListener('click', e => {
       const yd = e.target.closest && e.target.closest('#fmYard.fmD'); if (!yd) return;
       const el = e.target.closest('button.fmdeco');
       if (el) { if (ate) { ate = false; return; } call('item', el.dataset.deco); return; }      // 누르기(Enter) = 고르기 → [빼기]로 포커스. 끈 뒤 따라오는 click 은 무시
-      if (!U.pick) return; const Y = yd.getBoundingClientRect();
+      if (ate && e.target.closest('#fmField')) { ate = false; return; }      // 밭을 끈 뒤 따라오는 click
+      if (!U.pick) { if (e.target.closest('#fmField')) call('item', FID); return; }      // 밭 누르기 = 밭 고르기(크기 단추)
+      const Y = yd.getBoundingClientRect();
       call('put', `${U.pick}:${R.clampP((e.clientX - Y.left) / Y.width * 100)}:${R.clampP((e.clientY - Y.top) / Y.height * 100)}`);
+    });
+    document.addEventListener('keydown', e => {      // 12-04 밭: 화살표로 옮기기(2%, Shift 10% — 마당 폭 기준) · +/− 크기 · Enter/Space 고르기, 멈추면 한 번 저장
+      const fe = e.target.closest && e.target.closest('#fmYard.fmD #fmField'); if (!fe || e.altKey || e.ctrlKey || e.metaKey) return;
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (keyEl === fe) { clearTimeout(keyT); keyEl = null; call('fpose', `${fOf(fe).join(':')}:${sOf(fe)}`); } call('item', FID); return; }      // 옮기던 게 있으면 먼저 저장
+      const zk = { '+': 1.1, '=': 1.1, '-': 1 / 1.1, '_': 1 / 1.1 }[e.key]; if (zk) { e.preventDefault(); setS(fe, sOf(fe) * zk); poseLater(fe, 450); return; }
+      const mv = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[e.key]; if (!mv) return;
+      e.preventDefault(); const px = fe.parentElement.getBoundingClientRect().width * (e.shiftKey ? 0.1 : 0.02), [x, y] = fOf(fe), [W, H] = freeOf(fe);
+      setF(fe, fStep(x, mv[0] * px, W), fStep(y, mv[1] * px, H));
+      poseLater(fe, 450);
     });
     document.addEventListener('keydown', e => {
       const el = e.target.closest && e.target.closest('#fmYard.fmD button.fmdeco'); if (!el || e.altKey || e.ctrlKey || e.metaKey) return;
@@ -2675,27 +2739,32 @@ const FARM = (() => {
       poseLater(el, 450);
     });
   }
+  /* 알림 줄(.fmnote)은 두 줄 자리를 늘 비워 둠(12-03): 밭 칸을 누를 때 알림이 '' ↔ 한 줄 ↔ 두 줄로 바뀌면 바로 아래 밭이 24px씩 움직였음(폭 320~390, 가장 긴 알림도 두 줄) */
   const CSS = `.fm{display:grid;gap:10px;--fm-soil:#8B5A2B;--fm-soil2:#A9713D;--fm-wet:#5B3A1E;--fm-ink:#fff;--fm-ripe:#F5C518;--fm-grass:#7CC46A}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .fm{--fm-soil:#6E4824;--fm-soil2:#84572D;--fm-wet:#3F2914;--fm-grass:#3E7A35}}
 :root[data-theme="dark"] .fm{--fm-soil:#6E4824;--fm-soil2:#84572D;--fm-wet:#3F2914;--fm-grass:#3E7A35}
 .fmhead{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;font-size:.95rem}.fmhead b{font-size:1.1rem}
 .fmtabs,.fmdg{justify-self:stretch;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}.fmtabs button,.fmdg button{white-space:nowrap;padding-left:4px;padding-right:4px}
-.fmnote{margin:0;line-height:1.5;min-height:1.5em;font-weight:600;word-break:keep-all}
-.fmyard{position:relative;isolation:isolate;box-sizing:border-box;padding:66px 30px 40px;border-radius:14px;background:var(--fm-grass);max-width:420px;width:100%;margin:0 auto;overflow:hidden}
-.fmfield{position:relative;z-index:1;display:grid;grid-template-columns:repeat(var(--c),minmax(0,1fr));gap:4px}
+.fmdgs{display:grid}.fmdgs>*{grid-area:1/1;align-self:start}.fmdgs>[inert]{visibility:hidden}
+.fmwx{display:grid;font-variant-numeric:tabular-nums}.fmwx>*,.fmsz>*{grid-area:1/1}.fmsz{display:grid;visibility:hidden}
+.fmnote{margin:0;line-height:1.5;min-height:3em;font-weight:600;word-break:keep-all}
+.fmyard{position:relative;isolation:isolate;box-sizing:border-box;padding:0;aspect-ratio:1;border-radius:14px;background:var(--fm-grass);max-width:420px;width:100%;margin:0 auto;overflow:hidden;--p:4px;--g:2px;--cell:calc((100cqw - 2 * var(--p) - 7 * var(--g)) / 8)}
+.fmfield{--cs:clamp(min(36px,var(--cell)),calc(var(--cell) * var(--fs,1)),calc((100cqw - 2 * var(--p) - (var(--c) - 1) * var(--g)) / var(--c)));--fw:calc(var(--c) * var(--cs) + (var(--c) - 1) * var(--g));--fh:calc(var(--r) * var(--cs) + (var(--r) - 1) * var(--g));position:absolute;z-index:1;left:calc(var(--p) + (100cqw - 2 * var(--p) - var(--fw)) * var(--fx, 0) / 100);top:calc(var(--p) + (100cqw - 2 * var(--p) - var(--fh)) * var(--fy, 100) / 100);display:grid;grid-template-columns:repeat(var(--c),var(--cs));grid-auto-rows:var(--cs);gap:var(--g)}
+.fmyard.fmD .fmfield.mv{pointer-events:auto;cursor:grab;touch-action:none;border-radius:8px}.fmyard.fmD .fmfield.mv.on{opacity:.85;box-shadow:0 0 0 3px #fff,0 0 0 5px var(--fm-a,#0E6B65)}.fmyard.fmD .fmfield.mv.drag{cursor:grabbing;opacity:.8}.fmyard.fmD .fmfield.mv:focus-visible{outline:3px solid #fff;outline-offset:2px;box-shadow:0 0 0 6px var(--fm-a,#0E6B65)}
 .fmyard{container-type:inline-size}.fmyard.fmD.sel{touch-action:none}
 .fmdeco{--hw:calc(.7em + 3px);--hh:calc(.55em + 3px);position:absolute;left:clamp(var(--hw),var(--x),calc(100% - var(--hw)));top:clamp(var(--hh),var(--y),calc(100% - var(--hh)));z-index:0;transform:translate(-50%,-50%);font-size:22px;font-size:calc(6cqw * var(--s,1));line-height:1;padding:0;margin:0;border:0;background:none;color:inherit;pointer-events:none;user-select:none;-webkit-user-select:none;white-space:nowrap}.fmdeco.big{font-size:min(58px,15vw);font-size:calc(16cqw * var(--s,1));--hw:calc(.75em + 3px);--hh:calc(.58em + 3px)}
 .fmyard.fmD .fmdeco:not(.big){--hw:max(16px,calc(.7em + 3px));--hh:max(16px,calc(.55em + 3px))}.fmyard.fmD .fmfield{pointer-events:none;opacity:.55}.fmyard.fmD .fmdeco{z-index:2;pointer-events:auto;cursor:grab;touch-action:none;border-radius:10px;padding:3px;min-width:32px;min-height:32px;-webkit-touch-callout:none}
 .fmyard.fmD .fmdeco.on{box-shadow:0 0 0 3px #fff,0 0 0 5px var(--fm-a,#0E6B65);background:rgba(255,255,255,.35)}.fmyard.fmD .fmdeco.drag{cursor:grabbing;z-index:3;filter:drop-shadow(0 4px 4px rgba(0,0,0,.35))}
 .fmyard.fmD .fmdeco:focus-visible{outline:3px solid #fff;outline-offset:1px;box-shadow:0 0 0 6px var(--fm-a,#0E6B65)}.fmyard.picking{cursor:crosshair;box-shadow:0 0 0 3px var(--fm-a,#0E6B65) inset}
-.fmc{position:relative;aspect-ratio:1;min-width:0;min-height:52px;border:2px solid rgba(0,0,0,.25);border-radius:10px;background:repeating-linear-gradient(0deg,var(--fm-soil) 0 8px,var(--fm-soil2) 8px 10px);color:var(--fm-ink);display:grid;place-items:center;align-content:center;gap:0;padding:2px;cursor:pointer;overflow:hidden;font:inherit}
+.fmc{position:relative;min-width:0;box-sizing:border-box;border:2px solid rgba(0,0,0,.25);border-radius:8px;background:repeating-linear-gradient(0deg,var(--fm-soil) 0 8px,var(--fm-soil2) 8px 10px);color:var(--fm-ink);display:grid;grid-template-columns:minmax(0,1fr);place-items:center;align-content:center;gap:1px;padding:1px;cursor:pointer;overflow:hidden;font:inherit}.fmyard.fmD .fmc{cursor:inherit}#fmYard .fmc{padding:1px;min-height:0}
 .fmc.grow{background:repeating-linear-gradient(0deg,var(--fm-wet) 0 8px,var(--fm-soil) 8px 10px)}
 .fmc.ripe{border-color:var(--fm-ripe);box-shadow:0 0 0 2px var(--fm-ripe) inset}
-.fme{font-size:min(30px,7.5vw);line-height:1}.fme.fmplus{color:#fff;font-weight:700;opacity:.85}.fme.dry{filter:grayscale(.75) brightness(.9)}
-.fmt{font-size:11px;font-weight:700;line-height:1.1;background:rgba(0,0,0,.55);color:#fff;border-radius:6px;padding:1px 4px;white-space:nowrap;max-width:100%;overflow:hidden}
+.fme{font-size:calc(var(--cs) * .48);line-height:1}.fme.fmplus{color:#fff;font-weight:700;opacity:.85}.fme.dry{filter:grayscale(.75) brightness(.9)}
+.fmt{font-size:clamp(9px,calc(var(--cs) * .24),13px);font-weight:700;line-height:1.1;background:rgba(0,0,0,.6);color:#fff;border-radius:5px;padding:0 2px;white-space:nowrap;max-width:100%;overflow:hidden;letter-spacing:-.02em}
 .fmc.ripe .fmt{background:var(--fm-ripe);color:#2A1E00}
-.fmbug{position:absolute;top:2px;right:3px;font-size:16px;line-height:1}
-.fmbar{position:absolute;left:0;bottom:0;height:4px;background:#7CF0A0}
+.fmfield.tight .fmt .fmi{display:none}.fmfield.tiny .fmc.empty .fmt{display:none}
+.fmbug{position:absolute;top:1px;right:1px;font-size:calc(var(--cs) * .3);line-height:1}
+.fmbar{position:absolute;left:0;bottom:0;height:3px;background:#7CF0A0}
 .fmc:focus-visible{outline:3px solid var(--fm-a,#0E6B65);outline-offset:2px}
 .fmseeds{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.fmhow{margin:0;word-break:keep-all}
 .fmlink{border:0;background:none;padding:0;color:var(--fm-a,#0E6B65);font:inherit;font-weight:700;text-decoration:underline;cursor:pointer}
