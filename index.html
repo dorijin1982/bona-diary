@@ -46,6 +46,8 @@ button{cursor:pointer}
 .brand{font-family:var(--display);font-size:1.6rem;letter-spacing:.06em;color:var(--berry)}
 .brand small{display:block;font-size:.8rem;letter-spacing:.02em;color:var(--soft);font-family:var(--body)}
 .save-dot{font-size:.78rem;color:var(--soft);text-align:right}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(92px + env(safe-area-inset-bottom,0px));z-index:30;width:max-content;max-width:calc(100% - 32px);
+  background:var(--ink);color:var(--card);border-radius:14px;padding:12px 18px;font-family:var(--display);box-shadow:0 8px 24px rgba(0,0,0,.25);text-align:center}
 
 .card{background:var(--card);border:1.5px solid var(--line);border-radius:var(--r);padding:16px;display:grid;grid-template-columns:minmax(0,1fr);gap:12px;min-width:0}
 .wrap{grid-template-columns:minmax(0,1fr)}
@@ -432,7 +434,7 @@ details.more summary{cursor:pointer;color:var(--soft);font-size:.9rem;padding:4p
 </div></nav>
 
 <script>
-const APP_VER = '12-04 a';   // 고칠 때마다 바꿔서 핸드폰에 새 판이 왔는지 확인
+const APP_VER = '12-05 a';   // 고칠 때마다 바꿔서 핸드폰에 새 판이 왔는지 확인
 
 /* ---------- 날짜 ---------- */
 const pad = n => String(n).padStart(2, '0');
@@ -3831,6 +3833,32 @@ function farmAct(v, x) {
   FARM.keepY(render);
   setTimeout(() => { const e = document.querySelector(FARM.focusSel(v, x)) || document.querySelector('#fmW [data-v="tab"][aria-pressed="true"]'); if (e) e.focus({ preventScroll: true }); }, 0);
 }
+/* 12-05 선물: 같은 주소의 gift.json 을 열 때·돌아올 때 가져옴(캐시 없이). 예 {"id":"2026-12-05-a","farmCoins":5000,"msg":"…"}
+   id 마다 한 번만(적용한 id 는 이 기기 localStorage 'bona.gift'), farmCoins = 농장 코인을 그 값으로 맞춤(0~1,000,000 정수만), msg = 알림 한 번.
+   파일 없음·깨진 JSON·인터넷 없음은 조용히 넘어감. farmCoins 가 이상하면 id 를 적지 않음 → 값만 고쳐 같은 id 로 다시 올려도 됨 */
+const GIFT_LS = 'bona.gift';
+let giftBusy = false;
+function toast(t) {
+  let e = document.getElementById('toast');
+  if (!e) { e = document.createElement('div'); e.id = 'toast'; e.className = 'toast'; e.setAttribute('role', 'status'); document.body.appendChild(e); }
+  e.textContent = t; e.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { e.hidden = true; }, 5000);
+}
+async function checkGift() {
+  if (giftBusy || !location.protocol.startsWith('http')) return; giftBusy = true;
+  try {
+    const res = await fetch('gift.json?t=' + Date.now(), { cache: 'no-store' }); if (!res.ok) return;
+    const g = await res.json(); if (!g || typeof g.id !== 'string' || !g.id) return;
+    let done = []; try { done = JSON.parse(localStorage.getItem(GIFT_LS) || '[]'); if (!Array.isArray(done)) done = []; } catch (e) { done = []; }
+    if (done.includes(g.id)) return;
+    if ('farmCoins' in g) {
+      const n = g.farmCoins; if (!Number.isInteger(n) || n < 0 || n > 1e6) return;
+      const st = farmState(); st.coins = n; farmSaveQuiet(st);
+    }
+    done.push(g.id); localStorage.setItem(GIFT_LS, JSON.stringify(done.slice(-50)));
+    if (!UI.game || UI.game.type === 'farm') FARM.keepY(render);      /* 농장을 열어 둔 중이면 코인이 바로 바뀜(스크롤 그대로) */
+    if (typeof g.msg === 'string' && g.msg.trim()) toast(g.msg.trim().slice(0, 100));
+  } catch (e) { } finally { giftBusy = false; }
+}
 setInterval(() => {      /* 열어 둔 동안 10초마다 칸·날씨 새로(다시 그리지 않음), 다 큰 칸이 생기면 저장 */
   const g = UI.game; if (UI.tab !== 'game' || !g || g.type !== 'farm' || document.hidden || !document.getElementById('fmW')) return;
   const raw = (S.games || {}).farm, st = farmState(); FARM.paint(st, Date.now()); if (raw && farmRipe(st) !== farmRipe(FARM.load(raw, raw.last))) farmSaveQuiet(st);
@@ -4906,9 +4934,10 @@ document.addEventListener('change', e => {
 });
 
 // 자정이 지나 다시 열면 오늘로
-document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { render(); checkGift(); } });
 
 initStore();
+checkGift();
 </script>
 <script>
 if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
