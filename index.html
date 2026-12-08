@@ -434,7 +434,7 @@ details.more summary{cursor:pointer;color:var(--soft);font-size:.9rem;padding:4p
 </div></nav>
 
 <script>
-const APP_VER = '12-05 a';   // 고칠 때마다 바꿔서 핸드폰에 새 판이 왔는지 확인
+const APP_VER = '12-08 a';   // 고칠 때마다 바꿔서 핸드폰에 새 판이 왔는지 확인
 
 /* ---------- 날짜 ---------- */
 const pad = n => String(n).padStart(2, '0');
@@ -2334,11 +2334,13 @@ const MINE = (() => {
 })();
 /* MINE 끝 */
 /* FARM 시작 — 원본 FarmGame/data.js + rules.js + view.js, FarmGame/build-farm.js 로 넣음 */
-/* 농장 표(작물·장식·밭 넓히기·레벨) — jy diary·BONA DIARY 공통. FarmGame/build-farm.js 가 rules.js·view.js 와 함께 넣음.
-   균형: 오래 걸리는 작물일수록 한 번 거둘 때 이익이 큼(2개 × 판매가 − 씨앗값). 상추 +2(3분) … 호박 +210(이틀). */
+/* 12-08 부터 quest.js(주문·동물·업적)·season.js(계절·한정 장식)도 같이 */
+/* 농장 표(작물·장식·밭 넓히기·레벨·주문·업적·계절) — jy diary·BONA DIARY 공통. FarmGame/build-farm.js 가 rules.js·quest.js·season.js·view.js 와 함께 넣음.
+   균형: 오래 걸리는 작물일수록 한 번 거둘 때 이익이 큼(2개 × 판매가 − 씨앗값). 상추 +2(3분) … 호박 +210(이틀) · 포도 +350(사흘).
+   사과나무(12-08)는 한 번 심으면 안 없어지고 하루마다 열매 2개(2 × 100 = 하루 200코인) — 씨앗 200코인은 첫날에 돌아오고 그 뒤는 계속 이익(레벨 8 보상). */
 const FARM_DATA = (() => {
   const M = 60e3, H = 3600e3;
-  const CROPS = {      // t 자라는 시간, seed 씨앗값, sell 한 개 판매가, lv 열리는 레벨, e 다 큰 그림
+  const CROPS = {      // t 자라는 시간, seed 씨앗값, sell 한 개 판매가, lv 열리는 레벨, e 다 큰 그림, tree = 거둬도 안 없어지고 다시 0% 부터(12-08)
     lettuce: { name: '상추', t: 3 * M, seed: 4, sell: 3, lv: 1, e: '🥬' },
     berry: { name: '딸기', t: 30 * M, seed: 8, sell: 8, lv: 1, e: '🍓' },
     potato: { name: '감자', t: 2 * H, seed: 15, sell: 16, lv: 2, e: '🥔' },
@@ -2346,37 +2348,59 @@ const FARM_DATA = (() => {
     corn: { name: '옥수수', t: 12 * H, seed: 40, sell: 50, lv: 4, e: '🌽' },
     melon: { name: '수박', t: 24 * H, seed: 60, sell: 90, lv: 5, e: '🍉' },
     pumpkin: { name: '호박', t: 48 * H, seed: 90, sell: 150, lv: 6, e: '🎃' },
+    grape: { name: '포도', t: 72 * H, seed: 130, sell: 240, lv: 7, e: '🍇' },
+    apple: { name: '사과나무', t: 24 * H, seed: 200, sell: 100, lv: 8, e: '🍎', tree: true, fruit: '사과' },      // fruit = 창고·황금 알림에 쓰는 열매 이름
   };
-  const LEVELS = [0, 30, 100, 250, 500, 900];      // 판 돈 합(earn)이 이만큼이면 레벨 1·2·3…
+  const LEVELS = [0, 30, 100, 250, 500, 900, 1500, 2500];      // 판 돈 합(earn)이 이만큼이면 레벨 1·2·3…8. 7(포도)·8(사과나무)은 호박 밭(4×4, 하루 ≈ 800코인) 하루·이틀이면 닿음
   /* 밭 넓히기(r 행 × c 열). 12-04 8×8 까지 — 늘어나는 한 칸 값이 차츰 오름(4×4 까지 17~63 → 그 뒤 88~313코인).
      호박 한 칸 하루 이익 ≈ 105코인이라 새 칸 값은 1~3일이면 돌아옴. 4×4 → 8×8 다 넓히는 데 9,850코인(호박 16칸 ≈ 6일) */
   const SIZES = [{ r: 2, c: 3, cost: 0 }, { r: 3, c: 3, cost: 50 }, { r: 3, c: 4, cost: 120 }, { r: 4, c: 4, cost: 250 },
     { r: 4, c: 5, cost: 350 }, { r: 5, c: 5, cost: 500 }, { r: 5, c: 6, cost: 700 }, { r: 6, c: 6, cost: 950 },
     { r: 6, c: 7, cost: 1250 }, { r: 7, c: 7, cost: 1600 }, { r: 7, c: 8, cost: 2000 }, { r: 8, c: 8, cost: 2500 }];
-  const DECOR = {      // 한 번 사면 여러 자리에 놓을 수 있음. g = 꾸미기 가게 종류(DGROUPS), big = 집처럼 크게
+  const DECOR = {      // 한 번 사면 여러 자리에 놓을 수 있음. g = 꾸미기 가게 종류(DGROUPS), big = 집처럼 크게, prod = 동물이 하루 한 번 만드는 것(PRODUCTS), m = 그 달에만 가게에 보임(산 뒤엔 늘)
     flower: { name: '꽃', e: '🌷', cost: 15, g: 'n' }, path: { name: '길', e: '🪨', cost: 20, g: 'p' }, fence: { name: '울타리', e: '🪵', cost: 30, g: 'p' },
-    scare: { name: '허수아비', e: '🧑‍🌾', cost: 50, g: 'p' }, house: { name: '집', e: '🏡', cost: 120, big: true, g: 'b' },
+    scare: { name: '허수아비', e: '🧑‍🌾', cost: 50, g: 'p' }, house: { name: '집', e: '🏡', cost: 120, big: true, g: 'b' },      // 허수아비가 하나라도 놓이면 벌레 확률 반(BUG_P_SCARE)
     /* 12-03 더함 — 흔한 이모지만(ZWJ 조합 없음). 풍차·우물·닭장·연못·그네는 알맞은 이모지가 없어 뺌 */
     mush: { name: '버섯', e: '🍄', cost: 15, g: 'n' }, sunflower: { name: '해바라기', e: '🌻', cost: 20, g: 'n' }, rose: { name: '장미', e: '🌹', cost: 25, g: 'n' },
     cactus: { name: '선인장', e: '🌵', cost: 30, g: 'n' }, tree: { name: '나무', e: '🌳', cost: 40, g: 'n' }, pine: { name: '소나무', e: '🌲', cost: 45, g: 'n' },
     tent: { name: '텐트', e: '⛺', cost: 60, g: 'b' }, cottage: { name: '작은 집', e: '🏠', cost: 90, g: 'b' }, hut: { name: '헛간', e: '🛖', cost: 150, big: true, g: 'b' },
     fountain: { name: '분수', e: '⛲', cost: 180, big: true, g: 'b' }, castle: { name: '성', e: '🏰', cost: 300, big: true, g: 'b' },
-    hen: { name: '닭', e: '🐔', cost: 35, g: 'a' }, dog: { name: '강아지', e: '🐕', cost: 60, g: 'a' }, cat: { name: '고양이', e: '🐈', cost: 60, g: 'a' },
-    sheep: { name: '양', e: '🐑', cost: 80, g: 'a' }, pig: { name: '돼지', e: '🐖', cost: 90, g: 'a' }, cow: { name: '소', e: '🐄', cost: 120, g: 'a' },
+    hen: { name: '닭', e: '🐔', cost: 35, g: 'a', prod: 'egg' }, dog: { name: '강아지', e: '🐕', cost: 60, g: 'a' }, cat: { name: '고양이', e: '🐈', cost: 60, g: 'a' },
+    sheep: { name: '양', e: '🐑', cost: 80, g: 'a', prod: 'wool' }, pig: { name: '돼지', e: '🐖', cost: 90, g: 'a' }, cow: { name: '소', e: '🐄', cost: 120, g: 'a', prod: 'milk' },
     balloon: { name: '풍선', e: '🎈', cost: 20, g: 'p' }, mailbox: { name: '우편함', e: '📫', cost: 25, g: 'p' }, lantern: { name: '등불', e: '🏮', cost: 30, g: 'p' },
     chair: { name: '의자', e: '🪑', cost: 35, g: 'p' }, tractor: { name: '트랙터', e: '🚜', cost: 140, g: 'p' },
+    /* 12-08 한정 장식: m 달에만 가게에 보임. 한 번 사면 안 없어지고 아무 때나 놓을 수 있음 */
+    xmas: { name: '트리', e: '🎄', cost: 80, g: 'n', m: [12] }, snowman: { name: '눈사람', e: '⛄', cost: 40, g: 'p', m: [12] },
+    sakura: { name: '벚나무', e: '🌸', cost: 60, g: 'n', m: [3, 4] }, jack: { name: '호박등', e: '🎃', cost: 45, g: 'p', m: [10] },
   };
   const DGROUPS = [['n', '🌳 자연'], ['b', '🏠 건물'], ['a', '🐔 동물'], ['p', '🎈 소품']];
+  const PRODUCTS = { egg: { name: '달걀', e: '🥚', sell: 5 }, milk: { name: '우유', e: '🥛', sell: 15 }, wool: { name: '양털', e: '🧶', sell: 10 } };      // 12-08 동물이 하루 한 번 만듦 → 창고에서 팔기
   /* 12-02 장식은 마당 어디든(자유 배치): 위치 = 마당 기준 가운데 점 x%·y%. 예전 8자리(decor{자리:종류})는 불러올 때 아래 좌표로 바꿈 */
   const LEGACY = { tl: [6, 9], t: [50, 9], tr: [94, 9], l: [5, 50], r: [95, 50], bl: [6, 94], b: [50, 94], br: [94, 94] };
   const WEATHER = { sun: { name: '맑음', e: '☀️' }, cloud: { name: '흐림', e: '☁️' }, rain: { name: '비', e: '🌧️' } };
-  return { M, H, CROPS, LEVELS, SIZES, DECOR, DGROUPS, LEGACY, MAX_DECO: 40, SCALE: [0.5, 3], WEATHER, START_COINS: 30, WATER_MS: 8 * H, WEATHER_MS: 3 * H, BUG_P: 0.08, MAX: 8, OLD_MAX: 4 };      // MAX = 칸 번호 폭(행*MAX+열). 12-04 4 → 8, 옛 저장(cw 없음)은 OLD_MAX 폭
+  /* 12-08 계절(달로만 정함): 마당 배경색·모서리 그림 */
+  const SEASONS = { winter: { name: '겨울', e: '❄️', m: [12, 1, 2] }, spring: { name: '봄', e: '🌸', m: [3, 4, 5] }, summer: { name: '여름', e: '🌞', m: [6, 7, 8] }, fall: { name: '가을', e: '🍂', m: [9, 10, 11] } };
+  /* 12-08 업적: k = 세는 것(quest.js achProg), n = 목표, coin = 이루면 한 번 받는 코인 */
+  const ACH = [
+    { k: 'crops', name: '골고루 농부', what: '작물 7종 거두기', n: 7, coin: 100 },
+    { k: 'gold', name: '황금 손', what: '황금 작물 10번', n: 10, coin: 200 },
+    { k: 'bug', name: '벌레 사냥꾼', what: '벌레 100마리 잡기', n: 100, coin: 150 },
+    { k: 'size', name: '넓은 밭', what: '밭 8×8(64칸)', n: 64, coin: 300 },
+    { k: 'deco', name: '꾸미기 달인', what: '장식 20개 놓기', n: 20, coin: 150 },
+    { k: 'order', name: '단골 가게', what: '주문 10번 보내기', n: 10, coin: 200 },
+    { k: 'anim', name: '동물 친구', what: '동물 생산물 30번 받기', n: 30, coin: 150 },
+    { k: 'rich', name: '부자 농부', what: '코인 1만 모으기', n: 10000, coin: 500 },
+  ];
+  return { M, H, CROPS, LEVELS, SIZES, DECOR, DGROUPS, PRODUCTS, LEGACY, SEASONS, ACH, MAX_DECO: 40, SCALE: [0.5, 3], WEATHER, START_COINS: 30, WATER_MS: 8 * H, WEATHER_MS: 3 * H, BUG_P: 0.08, BUG_P_SCARE: 0.04, GOLD_P: 0.05, GOLD_X: 5, ORDER_X: 1.5, YARD: 2, MAX: 8, OLD_MAX: 4 };
+  // MAX = 칸 번호 폭(행*MAX+열). 12-04 4 → 8, 옛 저장(cw 없음)은 OLD_MAX 폭. YARD = 마당 높이/폭(12-08 세로 2배, 옛 저장은 장식 y 를 반으로)
 })();
-/* 농장 규칙·시간 계산(화면 없음) — 표 = FARM_DATA(data.js).
+/* 농장 규칙·시간 계산(화면 없음) — 표 = FARM_DATA(data.js). 주문·업적·동물 생산은 quest.js, 계절·한정 장식은 season.js.
    실제 시간으로 자람: 앱을 다시 열면 st.last 부터 지금까지 1분 단위로 한꺼번에 계산(최대 30일).
    물: 물을 준 칸은 8시간 동안 젖어 있고, 젖어 있는 동안만 자람. 마르면 '시듦'으로 멈추고, 물을 주면 다시 자람(죽지 않음).
    날씨: 3시간마다 바뀜(시각으로 정해지는 값이라 다시 계산해도 같음) — 비가 오는 동안 심은 칸은 저절로 물이 참.
-   벌레: 자라는 칸에 한 시간마다 8% 확률로 생김(칸마다 하나). 눌러 잡으면 사라지고, 두면 거둘 때 2개 → 1개. */
+   벌레: 자라는 칸에 한 시간마다 8% 확률로 생김(칸마다 하나, 허수아비가 놓여 있으면 4%). 눌러 잡으면 사라지고, 두면 거둘 때 2개 → 1개.
+   12-08 황금: 거둘 때 5%(st.seed·칸·심은 때로 정해짐)로 ✨황금 — 창고 'g:작물' 로 따로, 판매가 5배. 사과나무(tree): 거둬도 안 없어지고 0% 부터 다시(물 규칙은 같음).
+   저장 칸(12-08): stat{h{작물:거둔 수}, gold, bug, anim, order} · ach{업적 k: true} · order{d, done} · yard(마당 높이/폭, 옛 저장은 장식 y 반으로). */
 const FARM_RULES = (() => {
   const T = FARM_DATA, STEP = 60e3, MAX_CATCH = 30 * 24 * T.H;
   function rnd(a, b, c) { let h = 2166136261 ^ (a | 0); h = Math.imul(h ^ (b | 0), 16777619); h = Math.imul(h ^ (c | 0), 16777619); h ^= h >>> 13; h = Math.imul(h, 2246822507); h ^= h >>> 16; return (h >>> 0) / 4294967296; }
@@ -2384,7 +2408,11 @@ const FARM_RULES = (() => {
   const slotOf = t => Math.floor(t / T.WEATHER_MS);
   function weather(t) { const r = rnd(slotOf(t), 7919, 31); return r < 0.25 ? 'rain' : r < 0.55 ? 'cloud' : 'sun'; }
   const nextWeather = t => (slotOf(t) + 1) * T.WEATHER_MS;
-  function fresh(now) { return { v: 1, coins: T.START_COINS, earn: 0, size: 0, seeds: { lettuce: 2 }, inv: {}, cells: Array(T.MAX * T.MAX).fill(null), cw: T.MAX, fx: 0, fy: 100, fz: 1, decos: [], own: {}, last: now, seed: Math.floor(Math.random() * 1e9) }; }
+  const pad = n => (n < 10 ? '0' : '') + n;
+  const dayKey = t => { const d = new Date(t); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };      // 그 기기 날짜 'YYYY-MM-DD'
+  const dayNum = t => { const d = new Date(t); return d.getFullYear() * 372 + d.getMonth() * 31 + d.getDate(); };      // 날짜마다 다른 정수(rnd 에 넣음)
+  const STAT = () => ({ h: {}, gold: 0, bug: 0, anim: 0, order: 0 });
+  function fresh(now) { return { v: 1, coins: T.START_COINS, earn: 0, size: 0, seeds: { lettuce: 2 }, inv: {}, cells: Array(T.MAX * T.MAX).fill(null), cw: T.MAX, fx: 0, fy: 100, fz: 1, decos: [], own: {}, stat: STAT(), ach: {}, order: null, yard: T.YARD, last: now, seed: Math.floor(Math.random() * 1e9) }; }
   const clampP = v => Math.min(98, Math.max(2, Math.round((+v || 0) * 10) / 10));
   const clampF = v => Math.min(100, Math.max(0, Math.round((+v || 0) * 10) / 10));      // 12-04 밭 자리 fx·fy = 마당에서 밭을 뺀 남는 자리의 %(0 = 왼쪽·위, 100 = 오른쪽·아래) → 밭이 넓어져도 마당 밖으로 안 나감
   const clampS = v => Math.min(T.SCALE[1], Math.max(T.SCALE[0], Math.round((+v || 1) * 100) / 100));      // 장식 배율(기본 크기의 0.5~3배, 옛 자료 = 1)
@@ -2394,10 +2422,15 @@ const FARM_RULES = (() => {
     /* 12-04 칸 번호 = 행*폭+열. 옛 저장(cw 없음)은 폭 4 → 지금 폭(MAX 8)으로 같은 행·열에 옮김 */
     const w = raw.cw > 0 ? raw.cw | 0 : T.OLD_MAX; st.cells = Array(T.MAX * T.MAX).fill(null); st.cw = T.MAX;
     (raw.cells || []).forEach((p, i) => { const r = Math.floor(i / w), c = i % w; if (p && T.CROPS[p.c] && r < T.MAX && c < T.MAX) st.cells[r * T.MAX + c] = { ...p }; });
-    st.fx = raw.fx == null ? 0 : clampF(raw.fx); st.fy = raw.fy == null ? 100 : clampF(raw.fy); st.fz = clampS(raw.fz == null ? 1 : raw.fz);      // 옛 저장 = 왼쪽 아래 · 보통 크기
-    st.decos = Array.isArray(raw.decos) ? raw.decos.filter(d => d && T.DECOR[d.k]).map(d => ({ id: String(d.id), k: d.k, x: clampP(d.x), y: clampP(d.y), s: clampS(d.s == null ? 1 : d.s) }))      /* 12-02 자유 배치 */
-      : Object.entries(raw.decor || {}).filter(([s, k]) => T.DECOR[k] && T.LEGACY[s]).map(([s, k]) => ({ id: 'd' + s, k, x: T.LEGACY[s][0], y: T.LEGACY[s][1], s: 1 }));      // 예전 8자리 → 대략적인 좌표
+    /* 12-08 마당 세로 2배(yard 칸 없는 옛 저장): 장식 y 를 반으로 → 위쪽 절반 같은 자리에 그대로, 밭은 맨 아래(fy 100)로 두어 옛 장식과 안 겹침(옛 마당에선 밭이 대개 마당을 다 채워 자리 뜻이 없었음) */
+    const oldYard = raw.yard !== T.YARD, yk = oldYard ? 1 / T.YARD : 1; st.yard = T.YARD;
+    st.fx = raw.fx == null ? 0 : clampF(raw.fx); st.fy = raw.fy == null || oldYard ? 100 : clampF(raw.fy); st.fz = clampS(raw.fz == null ? 1 : raw.fz);      // 옛 저장 = 왼쪽 아래 · 보통 크기
+    st.decos = Array.isArray(raw.decos) ? raw.decos.filter(d => d && T.DECOR[d.k]).map(d => ({ id: String(d.id), k: d.k, x: clampP(d.x), y: clampP(d.y * yk), s: clampS(d.s == null ? 1 : d.s), ...(d.at > 0 ? { at: +d.at } : {}) }))      /* 12-02 자유 배치, at = 동물이 마지막으로 생산한 때 */
+      : Object.entries(raw.decor || {}).filter(([s, k]) => T.DECOR[k] && T.LEGACY[s]).map(([s, k]) => ({ id: 'd' + s, k, x: T.LEGACY[s][0], y: clampP(T.LEGACY[s][1] * yk), s: 1 }));      // 예전 8자리 → 대략적인 좌표
     delete st.decor;
+    const rs = raw.stat && typeof raw.stat === 'object' ? raw.stat : {}; st.stat = { ...STAT(), ...rs, h: { ...((rs.h && typeof rs.h === 'object') ? rs.h : {}) } };      // 12-08 통계·업적·주문: 옛 저장은 0 부터
+    st.ach = raw.ach && typeof raw.ach === 'object' ? { ...raw.ach } : {};
+    st.order = raw.order && typeof raw.order === 'object' && raw.order.d ? { d: String(raw.order.d), done: !!raw.order.done } : null;
     return st;
   }
   const level = st => T.LEVELS.filter(x => (st.earn || 0) >= x).length;
@@ -2406,16 +2439,17 @@ const FARM_RULES = (() => {
   const ripe = p => !!p && p.g >= T.CROPS[p.c].t;
   const pct = p => p ? Math.min(100, Math.floor(p.g / T.CROPS[p.c].t * 100)) : 0;
   const wet = (p, now) => !!p && (p.wet || 0) > now;
+  const bugP = st => st.decos.some(d => d.k === 'scare') ? T.BUG_P_SCARE : T.BUG_P;      // 12-08 허수아비가 하나라도 놓여 있으면 반
   function catchUp(st, now) {
     if (!(now > st.last)) return false;
-    let t = Math.max(st.last, now - MAX_CATCH); const idx = active(st).filter(i => st.cells[i]);
+    let t = Math.max(st.last, now - MAX_CATCH); const idx = active(st).filter(i => st.cells[i]), BP = bugP(st);
     while (t < now) {
       const dt = Math.min(STEP, now - t), rain = weather(t) === 'rain', h0 = Math.floor(t / T.H), h1 = Math.floor((t + dt) / T.H);
       for (const i of idx) {
         const p = st.cells[i], C = T.CROPS[p.c]; if (p.g >= C.t) continue;
         if (rain) p.wet = Math.max(p.wet || 0, t + dt + T.WATER_MS);
         p.g = Math.min(C.t, p.g + Math.max(0, Math.min(dt, (p.wet || 0) - t)));
-        if (h1 > h0 && !p.bug && p.g < C.t && rnd(st.seed, h1, i) < T.BUG_P) p.bug = true;
+        if (h1 > h0 && !p.bug && p.g < C.t && rnd(st.seed, h1, i) < BP) p.bug = true;
       }
       t += dt;
     }
@@ -2428,19 +2462,22 @@ const FARM_RULES = (() => {
     if (!(st.seeds[c] > 0)) return [false, `${T.CROPS[c].name} 씨앗이 없어요. 가게에서 사요.`];
     st.seeds[c]--; if (!st.seeds[c]) delete st.seeds[c];
     st.cells[i] = { c, g: 0, wet: weather(now) === 'rain' ? now + T.WATER_MS : 0, bug: false, at: now };
-    return [true, `${jo(T.CROPS[c].name, '을', '를')} 심었어요. 물을 주면 자라요.`];
+    return [true, `${jo(T.CROPS[c].name, '을', '를')} 심었어요. ${T.CROPS[c].tree ? '물을 주면 자라고, 하루마다 열매가 열려요.' : '물을 주면 자라요.'}`];
   }
   function water(st, i, now) { const p = st.cells[i]; if (!p || ripe(p)) return [false, '']; p.wet = now + T.WATER_MS; return [true, `${T.CROPS[p.c].name}에 물을 줬어요. 8시간 동안 자라요.`]; }
-  function bug(st, i) { const p = st.cells[i]; if (!p || !p.bug) return [false, '']; p.bug = false; return [true, '벌레를 잡았어요! 🐛']; }
-  function harvest(st, i) {
+  function bug(st, i) { const p = st.cells[i]; if (!p || !p.bug) return [false, '']; p.bug = false; st.stat.bug++; return [true, '벌레를 잡았어요! 🐛']; }
+  const isGold = (st, i, p) => rnd(st.seed, i, p.at) < T.GOLD_P;      // 12-08 황금: 저장 seed·칸·심은 때로 정해져 다시 계산해도 같음
+  function harvest(st, i, now) {
     const p = st.cells[i]; if (!ripe(p)) return [false, ''];
-    const n = p.bug ? 1 : 2, C = T.CROPS[p.c]; st.inv[p.c] = (st.inv[p.c] || 0) + n; st.cells[i] = null;
-    return [true, `${C.name} ${n}개를 거뒀어요!${p.bug ? ' (벌레 때문에 1개 줄었어요)' : ''} 창고에서 팔아요.`];
+    const n = p.bug ? 1 : 2, C = T.CROPS[p.c], gold = isGold(st, i, p), key = gold ? 'g:' + p.c : p.c, nm = C.fruit || C.name;
+    st.inv[key] = (st.inv[key] || 0) + n; st.stat.h[p.c] = (st.stat.h[p.c] || 0) + n; if (gold) st.stat.gold++;
+    if (C.tree) { p.g = 0; p.bug = false; p.at = now || p.at + 1; } else st.cells[i] = null;      // 나무는 그대로 두고 다시 0% 부터(심은 때를 바꿔 다음 황금 판정이 새로)
+    return [true, `${gold ? `✨ 황금 ${nm}! 황금 ` : ''}${nm} ${n}개를 거뒀어요!${p.bug ? ' (벌레 때문에 1개 줄었어요)' : ''} ${C.tree ? '나무는 다시 자라요.' : '창고에서 팔아요.'}`];
   }
   function tap(st, i, sel, now) {      // 칸 누르기: 벌레 → 수확 → 심기 → 물 주기
     const p = st.cells[i];
     if (p && p.bug) return bug(st, i);
-    if (ripe(p)) return harvest(st, i);
+    if (ripe(p)) return harvest(st, i, now);
     if (!p) return plant(st, i, sel, now);
     return water(st, i, now);
   }
@@ -2450,11 +2487,17 @@ const FARM_RULES = (() => {
     if (st.coins < C.seed * n) return [false, `코인이 모자라요(${C.seed * n}코인 필요).`];
     st.coins -= C.seed * n; st.seeds[c] = (st.seeds[c] || 0) + n; return [true, `${C.name} 씨앗 ${n}개를 샀어요.`];
   }
-  function sell(st, c, n) {
-    const have = st.inv[c] || 0, C = T.CROPS[c]; if (!C || !have) return [false, ''];
-    n = n === 'all' ? have : Math.min(have, Math.max(1, n | 0)); const got = n * C.sell, lv0 = level(st);
-    st.inv[c] = have - n; if (!st.inv[c]) delete st.inv[c]; st.coins += got; st.earn = (st.earn || 0) + got;
-    return [true, `${C.name} ${n}개를 ${got}코인에 팔았어요.${level(st) > lv0 ? ` 레벨 ${level(st)}! 새 씨앗이 열렸어요.` : ''}`];
+  /* 창고 품목: 작물 'carrot' · 황금 'g:carrot'(판매가 5배) · 동물 생산물 'egg' → {name, e, sell} */
+  function itemOf(key) {
+    const C = T.CROPS[key.startsWith('g:') ? key.slice(2) : key]; if (!C) return T.PRODUCTS[key] || null;
+    return key.startsWith('g:') ? { name: '황금 ' + (C.fruit || C.name), e: C.e, sell: C.sell * T.GOLD_X, gold: true } : { name: C.fruit || C.name, e: C.e, sell: C.sell };      // 황금 그림은 작물 하나(✨를 붙이면 34px 아이콘 칸에서 두 줄), 금빛은 CSS .fmgold
+  }
+  const invKeys = st => [...Object.keys(T.CROPS), ...Object.keys(T.CROPS).map(k => 'g:' + k), ...Object.keys(T.PRODUCTS)].filter(k => st.inv[k] > 0);
+  function sell(st, key, n) {
+    const have = st.inv[key] || 0, I = itemOf(key); if (!I || !have) return [false, ''];
+    n = n === 'all' ? have : Math.min(have, Math.max(1, n | 0)); const got = n * I.sell, lv0 = level(st);
+    st.inv[key] = have - n; if (!st.inv[key]) delete st.inv[key]; st.coins += got; st.earn = (st.earn || 0) + got;
+    return [true, `${I.name} ${n}개를 ${got}코인에 팔았어요.${level(st) > lv0 ? ` 레벨 ${level(st)}! 새 씨앗이 열렸어요.` : ''}`];
   }
   function expand(st) {
     const nx = T.SIZES[(st.size || 0) + 1]; if (!nx) return [false, '밭이 가장 넓어요.'];
@@ -2483,7 +2526,69 @@ const FARM_RULES = (() => {
     const idx = active(st), n = idx.filter(i => ripe(st.cells[i])).length, g = idx.filter(i => st.cells[i] && !ripe(st.cells[i])).length;
     return `💰 ${st.coins}코인 · 레벨 ${level(st)}${n ? ` · 거둘 작물 ${n}칸` : g ? ` · 자라는 칸 ${g}` : ''}`;
   }
-  return { fresh, load, catchUp, level, dims, active, ripe, pct, wet, weather, nextWeather, tap, plant, water, bug, harvest, buySeed, sell, expand, buyDecor, put, move, moveField, zoomField, resize, del, clampP, clampS, clampF, summary, STEP };
+  return { fresh, load, catchUp, level, dims, active, ripe, pct, wet, weather, nextWeather, tap, plant, water, bug, harvest, isGold, buySeed, itemOf, invKeys, sell, expand, buyDecor, put, move, moveField, zoomField, resize, del, clampP, clampS, clampF, summary, rnd, jo, dayKey, dayNum, bugP, STEP };
+})();
+/* 12-08 농장 재미 규칙(화면 없음): 오늘의 주문·동물 생산·업적 — 표 = FARM_DATA(data.js), 바탕 규칙 = FARM_RULES(rules.js).
+   주문: 하루 한 번, 날짜(그 기기 날짜)와 저장 seed 로 정해지는 난수 → 다시 열어도 같은 주문. 열린 작물 1~2종 × 1~3개, 보상 = 판매가 합 × 1.5 반올림. 안 보내도 벌 없음. 저장 st.order = {d, done}.
+   동물: 닭 🥚(5)·소 🥛(15)·양 🧶(10) — 마당에 놓인 동물(decos)을 밭 화면에서 누르면 하루(날짜) 한 번 생산물이 창고에 들어감. decos 항목 at = 마지막으로 받은 때.
+   업적(ACH 8개): 이루면 코인 한 번 + 알림(st.ach[k] = true). 바뀐 뒤마다 achCheck 로 봄. */
+const FARM_QUEST = (() => {
+  const T = FARM_DATA, R = FARM_RULES;
+  /* 오늘의 주문 → {d, items[{c, n}], reward, done} (level 이 오르면 열린 작물이 늘어 그날 주문이 바뀔 수 있음 — 드물고 해롭지 않아 따로 저장 안 함) */
+  function order(st, now) {
+    const d = R.dayKey(now), dn = R.dayNum(now), L = R.level(st), pool = Object.keys(T.CROPS).filter(c => T.CROPS[c].lv <= L);
+    const k = pool.length < 2 || R.rnd(st.seed, dn, 1) < 0.5 ? 1 : 2, items = [];
+    for (let i = 0; i < k; i++) {
+      let j = Math.floor(R.rnd(st.seed, dn, 10 + i) * pool.length); if (items.some(x => x.c === pool[j])) j = (j + 1) % pool.length;
+      items.push({ c: pool[j], n: 1 + Math.floor(R.rnd(st.seed, dn, 20 + i) * 3) });
+    }
+    const reward = Math.round(items.reduce((s, x) => s + T.CROPS[x.c].sell * x.n, 0) * T.ORDER_X);
+    return { d, items, reward, done: !!(st.order && st.order.d === d && st.order.done) };
+  }
+  const orderText = o => o.items.map(x => `${T.CROPS[x.c].fruit || T.CROPS[x.c].name} ${x.n}개`).join(' · ');
+  const canOrder = (st, o) => !o.done && o.items.every(x => (st.inv[x.c] || 0) >= x.n);      // 황금 작물은 안 셈(따로 비싸게 팔기)
+  function submit(st, now) {
+    const o = order(st, now); if (o.done) return [false, '오늘 주문은 이미 보냈어요. 내일 새 주문이 와요.'];
+    if (!canOrder(st, o)) return [false, `창고에 ${orderText(o)}가 다 있어야 보내요.`];
+    for (const x of o.items) { st.inv[x.c] -= x.n; if (!st.inv[x.c]) delete st.inv[x.c]; }
+    st.coins += o.reward; st.earn = (st.earn || 0) + o.reward; st.stat.order++; st.order = { d: o.d, done: true };
+    return [true, `📋 주문을 보냈어요! ${o.reward}코인을 받았어요.`];
+  }
+  /* 동물: 그 날짜에 아직 안 받았으면 생산 가능 */
+  const prodOf = d => { const D = T.DECOR[d.k]; return D && D.prod ? T.PRODUCTS[D.prod] : null; };
+  const ready = (d, now) => !!prodOf(d) && (!(d.at > 0) || R.dayKey(d.at) !== R.dayKey(now));
+  function collect(st, id, now) {
+    const d = st.decos.find(q => q.id === id), P = d && prodOf(d); if (!P) return [false, ''];
+    if (!ready(d, now)) return [false, `${R.jo(T.DECOR[d.k].name, '은', '는')} 오늘 ${R.jo(P.name, '을', '를')} 이미 줬어요. 내일 또 줘요.`];
+    const key = T.DECOR[d.k].prod; st.inv[key] = (st.inv[key] || 0) + 1; st.stat.anim++; d.at = now;
+    return [true, `${P.e} ${R.jo(P.name, '을', '를')} 받았어요! 창고에 넣었어요.`];
+  }
+  /* 업적 진행 수(k 마다) */
+  function prog(st, k) {
+    const s = st.stat;
+    return k === 'crops' ? Object.keys(s.h).filter(c => s.h[c] > 0).length : k === 'gold' ? s.gold : k === 'bug' ? s.bug : k === 'size' ? R.active(st).length
+      : k === 'deco' ? st.decos.length : k === 'order' ? s.order : k === 'anim' ? s.anim : k === 'rich' ? st.coins : 0;
+  }
+  const list = st => T.ACH.map(a => ({ ...a, p: Math.min(a.n, prog(st, a.k)), done: !!st.ach[a.k] }));
+  const count = st => T.ACH.filter(a => st.ach[a.k]).length;
+  function achCheck(st) {      // 새로 이룬 업적 알림 글(없으면 '')
+    const got = [];
+    for (const a of T.ACH) if (!st.ach[a.k] && prog(st, a.k) >= a.n) { st.ach[a.k] = true; st.coins += a.coin; got.push(`🏆 업적 '${a.name}' 달성! +${a.coin}코인`); }
+    return got.join(' ');
+  }
+  return { order, orderText, canOrder, submit, prodOf, ready, collect, prog, list, count, achCheck };
+})();
+/* 12-08 계절·한정 장식(화면 없음) — 표 = FARM_DATA.SEASONS·DECOR[].m. 달로만 정함(그 기기 날짜).
+   12~2월 겨울 ❄️ · 3~5월 봄 🌸 · 6~8월 여름 🌞 · 9~11월 가을 🍂 → 마당 배경색(view CSS .fm-겨울…)·모서리 그림.
+   한정 장식(트리·눈사람 12월, 벚나무 3~4월, 호박등 10월)은 그 달에만 가게에 보이고, 한 번 사면 늘 보이고 놓을 수 있음. */
+const FARM_SEASON = (() => {
+  const T = FARM_DATA;
+  const month = now => new Date(now).getMonth() + 1;
+  function season(now) { const m = month(now); return Object.keys(T.SEASONS).find(k => T.SEASONS[k].m.includes(m)) || 'spring'; }
+  const info = now => ({ k: season(now), ...T.SEASONS[season(now)] });
+  const inShop = (st, k, now) => { const D = T.DECOR[k]; return !!D && (!D.m || D.m.includes(month(now)) || !!st.own[k]); };      // 한정은 그 달 또는 산 뒤
+  const limitTxt = k => { const D = T.DECOR[k]; return D && D.m ? `${D.m.join('·')}월 한정` : ''; };
+  return { month, season, info, inShop, limitTxt };
 })();
 /* 농장 화면·키보드·CSS — 규칙 = FARM_RULES(rules.js), 표 = FARM_DATA(data.js).
    앱이 할 일: st = FARM.load(저장값, now) → FARM.catchUp(st, now) → 화면에 FARM.html(st, now).
@@ -2491,9 +2596,11 @@ const FARM_RULES = (() => {
    열어 둔 동안은 앱이 몇 초마다 catchUp 후 FARM.paint(st, now)(칸·날씨만 바꿈, 포커스 유지).
    탭(밭·가게·창고·꾸미기)·고른 씨앗·놓을 장식(pick)·고른 장식(item)은 저장하지 않는 화면 상태(U).
    꾸미기(12-02 자유 배치): 마당 위 장식 = 가운데 점 x%·y%. 끌기·화살표·마당 누르기는 코어가 받아 FARM.hooks.act(v, x) 로 앱의 farmAct 를 부름(앱이 hooks.act 를 정함).
-   밭 화면에선 장식을 밭 칸 뒤로 그리고 누르기를 받지 않음(pointer-events:none) — 작물을 안 가리고 칸 누르기를 안 가로챔. */
+   밭 화면에선 장식을 밭 칸 뒤로 그리고 누르기를 받지 않음(pointer-events:none) — 작물을 안 가리고 칸 누르기를 안 가로챔.
+   12-08: 마당 세로 = 폭 × YARD(2) — 꾸밀 자리를 늘림(장식 y% 는 그대로 마당 기준). 동물(닭·소·양)은 밭 화면에서도 단추(data-v anim, 밭 칸 뒤 z 0 이라 칸을 안 가림).
+   창고 = 작물·황금·동물 생산물 팔기 + 오늘의 주문(quest.js) + 도감(접힘). 머리 줄에 업적 n/8·계절(season.js). */
 const FARM = (() => {
-  const T = FARM_DATA, R = FARM_RULES, U = { tab: 'field', sel: '', k: 0, note: '', pick: '', item: '', dg: 'n' }, hooks = { act: null };
+  const T = FARM_DATA, R = FARM_RULES, Q = FARM_QUEST, SN = FARM_SEASON, U = { tab: 'field', sel: '', k: 0, note: '', pick: '', item: '', dg: 'n' }, hooks = { act: null };
   const tm = ms => ms >= T.H ? (ms % T.H ? `${Math.floor(ms / T.H)}시간 ${Math.round(ms % T.H / T.M)}분` : `${ms / T.H}시간`) : `${Math.round(ms / T.M)}분`;
   const left = ms => ms <= 0 ? '곧' : ms < T.M ? '1분 안' : tm(Math.ceil(ms / T.M) * T.M);
   const STG = ['심음', '싹', '자람', '다 큼'];
@@ -2502,9 +2609,9 @@ const FARM = (() => {
     const r = Math.floor(i / T.MAX) + 1, c = i % T.MAX + 1, pos = `${r}행 ${c}열`, p = st.cells[i];
     if (!p) { const s = U.sel && T.CROPS[U.sel]; return [`<span class="fme fmplus" aria-hidden="true">＋</span><span class="fmt">빈 밭</span>`, 'empty', `${pos} 빈 밭${s ? `, 누르면 ${s.name} 심기` : ''}`]; }
     const C = T.CROPS[p.c], s = stage(p), v = R.pct(p), w = R.wet(p, now), ripe = s === 3;
-    const em = ripe ? C.e : ['🫘', '🌱', '🌿'][s];
-    const tag = ripe ? '수확!' : w ? `<span class="fmi">💧</span>${v}%` : '<span class="fmi">🥀</span>마름';      // 12-04 칸이 좁으면(8×8·좁은 폰) 아이콘(.fmi)은 CSS 로 숨김
-    const say = ripe ? `${C.name} 다 컸어요, 누르면 수확` : w ? `${C.name} ${STG[s]} 자라는 중 ${v}%, 물 있음` : `${C.name} ${STG[s]} 시듦 ${v}%, 물이 말라 멈춤, 누르면 물 주기`;
+    const em = ripe ? C.e : (C.tree ? ['🌱', '🌳', '🌳'] : ['🫘', '🌱', '🌿'])[s];      // 12-08 나무는 거둔 뒤에도 나무 모양
+    const tag = ripe ? (C.tree ? '열매!' : '수확!') : w ? `<span class="fmi">💧</span>${v}%` : '<span class="fmi">🥀</span>마름';      // 12-04 칸이 좁으면(8×8·좁은 폰) 아이콘(.fmi)은 CSS 로 숨김
+    const say = ripe ? (C.tree ? `${C.name} 열매가 열렸어요, 누르면 수확` : `${C.name} 다 컸어요, 누르면 수확`) : w ? `${C.name} ${STG[s]} 자라는 중 ${v}%, 물 있음` : `${C.name} ${STG[s]} 시듦 ${v}%, 물이 말라 멈춤, 누르면 물 주기`;
     return [`<span class="fme${!ripe && !w ? ' dry' : ''}" aria-hidden="true">${em}</span>${p.bug ? '<span class="fmbug" aria-hidden="true">🐛</span>' : ''}<span class="fmt">${tag}</span>${ripe ? '' : `<i class="fmbar" style="width:${v}%"></i>`}`,
       ripe ? 'ripe' : w ? 'grow' : 'dry', `${pos} ${say}${p.bug ? ', 벌레 있음, 누르면 벌레 잡기' : ''}`];
   }
@@ -2515,9 +2622,12 @@ const FARM = (() => {
   const WX_SIZER = Object.keys(T.WEATHER).map(k => `<span>${wxText(k, tm(T.WEATHER_MS - T.M))}</span>`).join('');      // 남은 시간이 가장 긴 글('2시간 59분')
   const wxNow = now => wxText(R.weather(now), left(R.nextWeather(now) - now));
   function head(st, now) {
-    return `<div class="fmhead"><span><b class="num" id="fmCoin">${st.coins}</b>코인 💰</span><span>레벨 <b class="num" id="fmLv">${R.level(st)}</b></span>
+    const sn = SN.info(now);
+    return `<div class="fmhead"><span><b class="num" id="fmCoin">${st.coins}</b>코인 💰</span><span>레벨 <b class="num" id="fmLv">${R.level(st)}</b></span><span>🏆 업적 <b class="num" id="fmAch">${Q.count(st)}</b>/${T.ACH.length}</span><span class="fmseason">${sn.e} ${sn.name}</span>
       <span class="fmwx"><span class="fmsz" aria-hidden="true">${WX_SIZER}</span><span id="fmWx">${wxNow(now)}</span></span></div>`;
   }
+  /* 12-08 동물(생산물 있는 장식): [받을 수 있나, 읽는 말] — 밭 화면 단추의 class·aria-label */
+  function animInfo(d, now) { const D = T.DECOR[d.k], P = Q.prodOf(d), rd = Q.ready(d, now); return [rd, rd ? `${D.name}, ${P.name} 받을 수 있어요, 누르면 받기` : `${D.name}, 오늘 ${P.name} 받았어요`]; }
   const tabBtn = (k, t) => `<button type="button" data-act="farm" data-v="tab" data-x="${k}" aria-pressed="${U.tab === k}">${t}</button>`;
   function area(x, y) { const h = x < 34 ? '왼쪽' : x > 66 ? '오른쪽' : '가운데', v = y < 34 ? '위쪽' : y > 66 ? '아래쪽' : '가운데'; return h === '가운데' && v === '가운데' ? '마당 가운데' : `마당 ${v} ${h}`; }
   const szTxt = s => s === 1 ? '보통 크기' : `${s > 1 ? '크게' : '작게'} ${+(+s).toFixed(1)}배`;
@@ -2528,8 +2638,11 @@ const FARM = (() => {
     const fa = !dm ? `role="group" aria-label="밭 ${r}×${c}. 화살표로 칸을 옮기고 Enter: 빈 칸 심기 · 자라는 칸 물 주기 · 다 큰 칸 수확 · 벌레 잡기"`
       : `id="fmField" data-deco="${FID}" tabindex="0" role="button" aria-label="${fLabel(r, c, st.fx, st.fy, st.fz)}${U.item === FID ? ', 골랐어요' : ''}"`;      // 12-04 밭 자유 배치·크기(장식처럼, 빼기만 없음)
     const decos = st.decos.map(d => { const D = T.DECOR[d.k], cls = `fmdeco${D.big ? ' big' : ''}${dm && U.item === d.id ? ' on' : ''}`, pos = `--x:${d.x}%;--y:${d.y}%;--s:${d.s || 1}`;      // 화면에선 CSS clamp 로 장식 크기만큼 마당 안에 가둠(폭이 바뀌어도), 크기 = 마당 폭 비례 × 배율
-      return dm ? `<button type="button" class="${cls}" id="fmd-${d.id}" data-deco="${d.id}" data-k="${d.k}" style="${pos}" aria-label="${D.name}, ${szTxt(d.s || 1)}, ${area(d.x, d.y)}${U.item === d.id ? ', 골랐어요' : ''}">${D.e}</button>` : `<span class="${cls}" style="${pos}" aria-hidden="true">${D.e}</span>`; }).join('');
-    return `<div class="fmyard ${dm ? 'fmD' : 'fmF'}${dm && U.pick ? ' picking' : ''}${dm && U.item ? ' sel' : ''}" id="fmYard">
+      if (dm) return `<button type="button" class="${cls}" id="fmd-${d.id}" data-deco="${d.id}" data-k="${d.k}" style="${pos}" aria-label="${D.name}, ${szTxt(d.s || 1)}, ${area(d.x, d.y)}${U.item === d.id ? ', 골랐어요' : ''}">${D.e}</button>`;
+      if (Q.prodOf(d)) { const [rd, lb] = animInfo(d, now); return `<button type="button" class="${cls} anim${rd ? ' ready' : ''}" id="fmd-${d.id}" data-act="farm" data-v="anim" data-x="${d.id}" style="${pos}" aria-label="${lb}">${D.e}<span class="fmrd" aria-hidden="true">✨</span></button>`; }      // 12-08 밭 화면에서 동물 누르기 = 생산물 받기(하루 한 번), 받을 수 있으면 ✨
+      return `<span class="${cls}" style="${pos}" aria-hidden="true">${D.e}</span>`; }).join('');
+    const sn = SN.info(now);      // 12-08 계절: 마당 배경색(.fm-계절) + 모서리 그림
+    return `<div class="fmyard ${dm ? 'fmD' : 'fmF'} fm-${sn.k}${dm && U.pick ? ' picking' : ''}${dm && U.item ? ' sel' : ''}" id="fmYard"><span class="fmse a" aria-hidden="true">${sn.e}</span><span class="fmse b" aria-hidden="true">${sn.e}</span>
       <div class="fmfield${dm ? ' mv' : ''}${dm && U.item === FID ? ' on' : ''}" ${fa} style="--c:${c};--r:${r};--fx:${st.fx};--fy:${st.fy};--fs:${st.fz}">${cells}</div>${decos}</div>`;
   }
   const FID = '@field', qs = id => id === FID ? '#fmField' : '#fmd-' + id;      // 고른 것 = 장식 id 또는 밭(FID)
@@ -2551,21 +2664,30 @@ const FARM = (() => {
     const sd = seedsHtml(st);
     return `${yard(st, now, 'field')}
       ${sd}
-      <p class="small fmhow">칸 누르기: 빈 칸 = 심기 · 자라는 칸 = 물 주기(8시간 동안 자라요, 마르면 멈춤) · 다 큰 칸 = 수확 · 🐛 = 벌레 잡기</p>`;
+      <p class="small fmhow">칸 누르기: 빈 칸 = 심기 · 자라는 칸 = 물 주기(8시간 동안 자라요, 마르면 멈춤) · 다 큰 칸 = 수확 · 🐛 = 벌레 잡기 · 마당의 닭·소·양에 ✨가 보이면 눌러서 하루 한 번 받기</p>`;
   }
   function shop(st) {
     const L = R.level(st), nx = T.SIZES[(st.size || 0) + 1], d = R.dims(st);
-    return `<ul class="fmlist">${Object.entries(T.CROPS).map(([k, C]) => `<li><span class="fmic" aria-hidden="true">${C.e}</span><span class="fmtx"><b>${C.name}</b><span class="small">${tm(C.t)} · 씨앗 ${C.seed}코인 · 거두면 2개 × ${C.sell}코인</span></span>
+    return `<ul class="fmlist">${Object.entries(T.CROPS).map(([k, C]) => `<li><span class="fmic" aria-hidden="true">${C.e}</span><span class="fmtx"><b>${C.name}</b><span class="small">${C.tree ? `한 번 심으면 계속 · ${tm(C.t)}마다 열매 2개 × ${C.sell}코인 · 씨앗 ${C.seed}코인` : `${tm(C.t)} · 씨앗 ${C.seed}코인 · 거두면 2개 × ${C.sell}코인`}</span></span>
         ${L >= C.lv ? `<span class="fmbt"><button type="button" class="btn sm" data-act="farm" data-v="buy" data-x="${k}" ${st.coins < C.seed ? 'disabled' : ''}>1개 ${C.seed}</button><button type="button" class="btn ghost sm" data-act="farm" data-v="buy5" data-x="${k}" ${st.coins < C.seed * 5 ? 'disabled' : ''}>5개 ${C.seed * 5}</button></span>` : `<span class="small fmlock">🔒 레벨 ${C.lv}에 열려요</span>`}</li>`).join('')}</ul>
       <div class="fmbox"><b>밭 넓히기</b> <span class="small">지금 ${d.r}×${d.c}칸</span>
         ${nx ? `<button type="button" class="btn sm" data-act="farm" data-v="expand" ${st.coins < nx.cost ? 'disabled' : ''}>${nx.r}×${nx.c}로 넓히기 ${nx.cost}코인</button>` : `<span class="small">가장 넓어요(${d.r}×${d.c})</span>`}</div>
       <p class="small">레벨은 판 돈이 쌓이면 올라요(지금까지 ${st.earn || 0}코인${T.LEVELS[L] != null ? `, 다음 레벨 ${T.LEVELS[L]}코인` : ''}).</p>`;
   }
-  function barn(st) {
-    const ks = Object.keys(T.CROPS).filter(k => st.inv[k] > 0);
-    return ks.length ? `<ul class="fmlist">${ks.map(k => { const C = T.CROPS[k]; return `<li><span class="fmic" aria-hidden="true">${C.e}</span><span class="fmtx"><b>${C.name} ${st.inv[k]}개</b><span class="small">한 개 ${C.sell}코인</span></span>
-        <span class="fmbt"><button type="button" class="btn ghost sm" data-act="farm" data-v="sell1" data-x="${k}">1개 팔기</button><button type="button" class="btn sm" data-act="farm" data-v="sellAll" data-x="${k}">모두 팔기 ${C.sell * st.inv[k]}</button></span></li>`; }).join('')}</ul>`
+  function barn(st, now) {
+    const ks = R.invKeys(st), o = Q.order(st, now), can = Q.canOrder(st, o), nm = c => T.CROPS[c].fruit || T.CROPS[c].name;
+    const list = ks.length ? `<ul class="fmlist">${ks.map(k => { const I = R.itemOf(k); return `<li><span class="fmic${I.gold ? ' fmgold' : ''}" aria-hidden="true">${I.e}</span><span class="fmtx"><b>${I.name} ${st.inv[k]}개</b><span class="small">한 개 ${I.sell}코인${I.gold ? ` (황금은 ${T.GOLD_X}배!)` : ''}</span></span>
+        <span class="fmbt"><button type="button" class="btn ghost sm" data-act="farm" data-v="sell1" data-x="${k}" aria-label="${I.name} 1개 팔기">1개 팔기</button><button type="button" class="btn sm" data-act="farm" data-v="sellAll" data-x="${k}" aria-label="${I.name} 모두 팔기 ${I.sell * st.inv[k]}코인">모두 팔기 ${I.sell * st.inv[k]}</button></span></li>`; }).join('')}</ul>`
       : '<p class="small">창고가 비었어요. 다 큰 작물을 거두면 여기 쌓여요.</p>';
+    /* 12-08 오늘의 주문(하루 한 번, 안 보내도 벌 없음) */
+    const ord = `<div class="fmbox fmorder"><span class="fmtx"><b>📋 오늘의 주문</b><span>${o.items.map(x => `${T.CROPS[x.c].e} ${nm(x.c)} ${x.n}개 <span class="small">(창고 ${Math.min(st.inv[x.c] || 0, x.n)}/${x.n})</span>`).join(' · ')} → <b>${o.reward}코인</b></span></span>
+      <span class="fmbt">${o.done ? '<span class="small">✅ 오늘 주문을 보냈어요. 내일 새 주문이 와요.</span>' : `<button type="button" class="btn sm" data-act="farm" data-v="order" ${can ? '' : 'disabled'} aria-label="주문 보내기: ${Q.orderText(o)} 주고 ${o.reward}코인 받기${can ? '' : ' (창고에 모자라요)'}">주문 보내기</button>`}</span></div>`;
+    /* 12-08 도감(접힘): 작물별 거둔 수·황금 수·업적 */
+    const A = Q.list(st), dex = `<details class="fmdex"><summary>📖 도감 · 업적 ${Q.count(st)}/${A.length}</summary>
+      <ul class="fmlist fmdexl">${Object.keys(T.CROPS).map(c => { const h = st.stat.h[c] || 0; return `<li class="${h ? '' : 'fmdim'}"><span class="fmic" aria-hidden="true">${h ? T.CROPS[c].e : '❔'}</span><span class="fmtx"><b>${h ? nm(c) : '아직 못 거둠'}</b><span class="small">${h ? `거둔 ${h}개` : `레벨 ${T.CROPS[c].lv}`}</span></span></li>`; }).join('')}</ul>
+      <p class="small fmdexs">✨ 황금 작물 ${st.stat.gold}번 · 🐛 벌레 ${st.stat.bug}마리 · 🥚 동물 생산물 ${st.stat.anim}번 · 📋 주문 ${st.stat.order}번</p>
+      <ul class="fmlist" aria-label="업적">${A.map(a => `<li><span class="fmic" aria-hidden="true">${a.done ? '✅' : '⬜'}</span><span class="fmtx"><b>${a.name}</b><span class="small">${a.what} · ${a.done ? `이뤘어요 (+${a.coin}코인)` : `진행 ${a.p}/${a.n} · 보상 ${a.coin}코인`}</span></span></li>`).join('')}</ul></details>`;
+    return list + ord + dex;
   }
   function decor(st, now) {
     const fi = U.item === FID, it = !fi && U.item && st.decos.find(d => d.id === U.item); if (!it && !fi) U.item = '';
@@ -2575,11 +2697,11 @@ const FARM = (() => {
       ${it ? `<div class="fmbox"><span>고른 장식: <b>${T.DECOR[it.k].name}</b> <span class="small">(${szTxt(it.s || 1)} · ${area(it.x, it.y)})</span></span><span class="fmbt">${szB}<button type="button" class="btn ghost sm" data-act="farm" data-v="del" data-x="${it.id}">빼기</button><button type="button" class="btn ghost sm" data-act="farm" data-v="unpick" data-x="${it.id}">다 됐어요</button></span></div>`
       : fi ? `<div class="fmbox"><span>고른 것: <b>밭</b> <span class="small">(${szTxt(st.fz)} · ${area(st.fx, st.fy)})</span></span><span class="fmbt">${szB}<button type="button" class="btn ghost sm" data-act="farm" data-v="unpick" data-x="${FID}">다 됐어요</button></span></div>` : ''}
       <div class="seg fmdg" role="group" aria-label="장식 종류">${T.DGROUPS.map(([g, t]) => `<button type="button" data-act="farm" data-v="dg" data-x="${g}" aria-pressed="${U.dg === g}">${t}</button>`).join('')}</div>
-      <div class="fmdgs">${[U.dg, ...T.DGROUPS.map(g => g[0]).filter(g => g !== U.dg)].map(g => `<ul class="fmlist"${g === U.dg ? '' : ' aria-hidden="true" inert'}>${Object.entries(T.DECOR).filter(([, D]) => D.g === g).map(([k, D]) => `<li><span class="fmic" aria-hidden="true">${D.e}</span><span class="fmtx"><b>${D.name}</b><span class="small">${st.own[k] ? `가지고 있어요 · 마당에 ${st.decos.filter(d => d.k === k).length}개` : D.cost + '코인'}</span></span>
+      <div class="fmdgs">${[U.dg, ...T.DGROUPS.map(g => g[0]).filter(g => g !== U.dg)].map(g => `<ul class="fmlist"${g === U.dg ? '' : ' aria-hidden="true" inert'}>${Object.entries(T.DECOR).filter(([k, D]) => D.g === g && SN.inShop(st, k, now)).map(([k, D]) => `<li><span class="fmic" aria-hidden="true">${D.e}</span><span class="fmtx"><b>${D.name}${D.m ? ` <span class="small fmlim">${SN.limitTxt(k)}</span>` : ''}</b><span class="small">${st.own[k] ? `가지고 있어요 · 마당에 ${st.decos.filter(d => d.k === k).length}개` : D.cost + '코인'}${D.prod ? ` · 하루 한 번 ${T.PRODUCTS[D.prod].e} ${T.PRODUCTS[D.prod].name}(${T.PRODUCTS[D.prod].sell}코인)` : k === 'scare' ? ' · 놓으면 벌레가 반으로' : ''}</span></span>
         <span class="fmbt">${st.own[k] ? `<button type="button" class="btn sm" data-act="farm" data-v="pick" data-x="${k}" aria-pressed="${U.pick === k}">${U.pick === k ? '마당을 눌러요' : '고르기'}</button><button type="button" class="btn ghost sm" data-act="farm" data-v="center" data-x="${k}">가운데에 놓기</button>` : `<button type="button" class="btn ghost sm" data-act="farm" data-v="decor" data-x="${k}" ${st.coins < D.cost ? 'disabled' : ''}>사기 ${D.cost}</button>`}</span></li>`).join('')}</ul>`).join('')}</div>`;      // 12-03 종류 네 목록을 같은 칸에 겹쳐 두고 고른 것만 보임 → 종류를 바꿔도 목록 높이(= 가장 긴 종류) 그대로, 맨 아래에서 눌러도 화면이 안 튐
   }
   function html(st, now) {
-    const body = U.tab === 'shop' ? shop(st) : U.tab === 'barn' ? barn(st) : U.tab === 'decor' ? decor(st, now) : field(st, now);
+    const body = U.tab === 'shop' ? shop(st) : U.tab === 'barn' ? barn(st, now) : U.tab === 'decor' ? decor(st, now) : field(st, now);
     return `<div class="fm" id="fmW">${head(st, now)}
       <div class="seg fmtabs" role="group" aria-label="농장 화면">${tabBtn('field', '🌱 밭')}${tabBtn('shop', '🛒 가게')}${tabBtn('barn', '📦 창고')}${tabBtn('decor', '🏡 꾸미기')}</div>
       <p class="fmnote" id="fmNote" role="status">${U.note}</p>${body}</div>`;
@@ -2614,11 +2736,14 @@ const FARM = (() => {
     }
     else if (v === 'fmove') { const [px, py] = String(x).split(':'); res = R.moveField(st, +px, +py); U.item = FID; U.pick = ''; res[1] = `밭: ${area(st.fx, st.fy)}`; }      // 12-04 밭 덩어리 옮기기(끌기·화살표)
     else if (v === 'del') { res = R.del(st, x); U.item = ''; }
+    else if (v === 'order') res = Q.submit(st, now);      // 12-08 오늘의 주문 보내기(창고)
+    else if (v === 'anim') res = Q.collect(st, x, now);      // 12-08 동물 누르기 = 생산물 받기(밭 화면)
+    if (res[0]) { const a = Q.achCheck(st); if (a) res[1] = (res[1] ? res[1] + ' ' : '') + a; }      // 12-08 바뀐 뒤 업적 확인 → 코인 + 알림
     if (res[1]) U.note = res[1];
     return res[0];
   }
   function focusSel(v, x) {
-    if (v === 'cell') return '#fmc' + x; if (v === 'fmove' || v === 'fpose') return '#fmField'; if (v === 'expand') return `[data-act="farm"][data-v="${v}"]`;
+    if (v === 'cell') return '#fmc' + x; if (v === 'fmove' || v === 'fpose') return '#fmField'; if (v === 'expand' || v === 'order') return `[data-act="farm"][data-v="${v}"]`; if (v === 'anim') return '#fmd-' + x;
     if (v === 'center' || v === 'put') return '#fmd-' + U.item; if (v === 'move' || v === 'pose' || v === 'size') return qs(String(x).split(':')[0]);
     if (v === 'grow' || v === 'shrink') return `#fmW [data-v="${v}"]`;      // 한도면 단추는 그대로 두고 알림에 'n배까지예요'
     if (v === 'item') return `#fmW [data-act="farm"][data-v="${x === FID ? 'grow' : 'del'}"]`; if (v === 'unpick') return qs(x); if (v === 'del') return '#fmYard button.fmdeco';
@@ -2627,7 +2752,8 @@ const FARM = (() => {
   function paint(st, now) {      // 칸·날씨·코인만 고침(포커스 유지)
     if (!document.getElementById('fmW')) return;
     for (const i of R.active(st)) { const b = document.getElementById('fmc' + i); if (!b) continue; const [h, cl, l] = cellInfo(st, i, now); if (b.innerHTML !== h) b.innerHTML = h; const cls = 'fmc ' + cl; if (b.className !== cls) b.className = cls; if (b.getAttribute('aria-label') !== l) b.setAttribute('aria-label', l); }
-    for (const [id, t] of [['fmCoin', String(st.coins)], ['fmLv', String(R.level(st))], ['fmWx', wxNow(now)]]) { const e = document.getElementById(id); if (e && e.textContent !== t) e.textContent = t; }      // 12-03 머리 줄은 글자만(칸 크기는 그대로)
+    for (const [id, t] of [['fmCoin', String(st.coins)], ['fmLv', String(R.level(st))], ['fmAch', String(Q.count(st))], ['fmWx', wxNow(now)]]) { const e = document.getElementById(id); if (e && e.textContent !== t) e.textContent = t; }      // 12-03 머리 줄은 글자만(칸 크기는 그대로)
+    for (const b of document.querySelectorAll('#fmYard .fmdeco.anim')) { const d = st.decos.find(q => q.id === b.dataset.x); if (!d) continue; const [rd, lb] = animInfo(d, now); b.classList.toggle('ready', rd); if (b.getAttribute('aria-label') !== lb) b.setAttribute('aria-label', lb); }      // 12-08 동물 ✨ 표시
   }
   function fitTag(fd) {      // 12-04 칸 안 상태 글이 안 잘리게: 가장 긴 글을 실제 글꼴로 재서, 칸보다 넓으면 아이콘(💧🥀)을(tight), '빈 밭'도 넓으면 그 글을(tiny) 숨김
     const c = fd && fd.querySelector('.fmc'); if (!c) return; fd.classList.remove('tight', 'tiny'); const room = c.clientWidth - 2;      // 재기 전에 숨김을 풀어야 잼
@@ -2750,8 +2876,16 @@ const FARM = (() => {
 .fmdgs{display:grid}.fmdgs>*{grid-area:1/1;align-self:start}.fmdgs>[inert]{visibility:hidden}
 .fmwx{display:grid;font-variant-numeric:tabular-nums}.fmwx>*,.fmsz>*{grid-area:1/1}.fmsz{display:grid;visibility:hidden}
 .fmnote{margin:0;line-height:1.5;min-height:3em;font-weight:600;word-break:keep-all}
-.fmyard{position:relative;isolation:isolate;box-sizing:border-box;padding:0;aspect-ratio:1;border-radius:14px;background:var(--fm-grass);max-width:420px;width:100%;margin:0 auto;overflow:hidden;--p:4px;--g:2px;--cell:calc((100cqw - 2 * var(--p) - 7 * var(--g)) / 8)}
-.fmfield{--cs:clamp(min(36px,var(--cell)),calc(var(--cell) * var(--fs,1)),calc((100cqw - 2 * var(--p) - (var(--c) - 1) * var(--g)) / var(--c)));--fw:calc(var(--c) * var(--cs) + (var(--c) - 1) * var(--g));--fh:calc(var(--r) * var(--cs) + (var(--r) - 1) * var(--g));position:absolute;z-index:1;left:calc(var(--p) + (100cqw - 2 * var(--p) - var(--fw)) * var(--fx, 0) / 100);top:calc(var(--p) + (100cqw - 2 * var(--p) - var(--fh)) * var(--fy, 100) / 100);display:grid;grid-template-columns:repeat(var(--c),var(--cs));grid-auto-rows:var(--cs);gap:var(--g)}
+.fmyard{position:relative;isolation:isolate;box-sizing:border-box;padding:0;aspect-ratio:1 / ${T.YARD};border-radius:14px;background:var(--fm-grass);max-width:420px;width:100%;margin:0 auto;overflow:hidden;--p:4px;--g:2px;--cell:calc((100cqw - 2 * var(--p) - 7 * var(--g)) / 8)}
+.fmfield{--cs:clamp(min(36px,var(--cell)),calc(var(--cell) * var(--fs,1)),calc((100cqw - 2 * var(--p) - (var(--c) - 1) * var(--g)) / var(--c)));--fw:calc(var(--c) * var(--cs) + (var(--c) - 1) * var(--g));--fh:calc(var(--r) * var(--cs) + (var(--r) - 1) * var(--g));position:absolute;z-index:1;left:calc(var(--p) + (100cqw - 2 * var(--p) - var(--fw)) * var(--fx, 0) / 100);top:calc(var(--p) + (${T.YARD * 100}cqw - 2 * var(--p) - var(--fh)) * var(--fy, 100) / 100);display:grid;grid-template-columns:repeat(var(--c),var(--cs));grid-auto-rows:var(--cs);gap:var(--g)}
+.fmyard.fm-winter{--fm-grass:#DCE9F2}.fmyard.fm-spring{--fm-grass:#8BD07A}.fmyard.fm-summer{--fm-grass:#62B954}.fmyard.fm-fall{--fm-grass:#C9A84C}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .fmyard.fm-winter{--fm-grass:#4E6577}:root:not([data-theme="light"]) .fmyard.fm-spring{--fm-grass:#3E7A35}:root:not([data-theme="light"]) .fmyard.fm-summer{--fm-grass:#2F6E2A}:root:not([data-theme="light"]) .fmyard.fm-fall{--fm-grass:#6E5A22}}
+:root[data-theme="dark"] .fmyard.fm-winter{--fm-grass:#4E6577}:root[data-theme="dark"] .fmyard.fm-spring{--fm-grass:#3E7A35}:root[data-theme="dark"] .fmyard.fm-summer{--fm-grass:#2F6E2A}:root[data-theme="dark"] .fmyard.fm-fall{--fm-grass:#6E5A22}
+.fmse{position:absolute;z-index:0;font-size:8cqw;line-height:1;pointer-events:none;user-select:none;opacity:.9}.fmse.a{left:4px;top:4px}.fmse.b{right:4px;bottom:4px}
+.fmyard.fmF .fmdeco.anim{pointer-events:auto;cursor:pointer;padding:3px;min-width:32px;min-height:32px;border-radius:10px}.fmdeco.anim .fmrd{display:none;position:absolute;top:-2px;right:-4px;font-size:.6em;line-height:1}
+.fmdeco.anim.ready .fmrd{display:block}.fmyard.fmF .fmdeco.anim.ready{background:rgba(255,255,255,.45);box-shadow:0 0 0 2px #fff,0 0 0 4px var(--fm-ripe)}.fmyard.fmF .fmdeco.anim:focus-visible{outline:3px solid #fff;outline-offset:1px;box-shadow:0 0 0 6px var(--fm-a,#0E6B65)}
+.fmgold{filter:drop-shadow(0 0 3px #F5C518) drop-shadow(0 0 1px #B8860B);background:radial-gradient(circle,rgba(245,197,24,.45),transparent 70%);border-radius:50%}.fmlim{font-weight:600;color:var(--fm-a,#0E6B65)}.fmorder .fmtx{gap:2px}.fmdex{border-top:1px solid var(--fm-line,#D3E0DB);padding-top:8px}.fmdex summary{cursor:pointer;font-weight:700;padding:6px 0;min-height:32px;box-sizing:border-box}
+.fmdexl{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:0 10px}.fmdexl li{padding:6px 0}.fmdexl li.fmdim{opacity:.6}.fmdexs{margin:8px 0;word-break:keep-all}
 .fmyard.fmD .fmfield.mv{pointer-events:auto;cursor:grab;touch-action:none;border-radius:8px}.fmyard.fmD .fmfield.mv.on{opacity:.85;box-shadow:0 0 0 3px #fff,0 0 0 5px var(--fm-a,#0E6B65)}.fmyard.fmD .fmfield.mv.drag{cursor:grabbing;opacity:.8}.fmyard.fmD .fmfield.mv:focus-visible{outline:3px solid #fff;outline-offset:2px;box-shadow:0 0 0 6px var(--fm-a,#0E6B65)}
 .fmyard{container-type:inline-size}.fmyard.fmD.sel{touch-action:none}
 .fmdeco{--hw:calc(.7em + 3px);--hh:calc(.55em + 3px);position:absolute;left:clamp(var(--hw),var(--x),calc(100% - var(--hw)));top:clamp(var(--hh),var(--y),calc(100% - var(--hh)));z-index:0;transform:translate(-50%,-50%);font-size:22px;font-size:calc(6cqw * var(--s,1));line-height:1;padding:0;margin:0;border:0;background:none;color:inherit;pointer-events:none;user-select:none;-webkit-user-select:none;white-space:nowrap}.fmdeco.big{font-size:min(58px,15vw);font-size:calc(16cqw * var(--s,1));--hw:calc(.75em + 3px);--hh:calc(.58em + 3px)}
@@ -2777,7 +2911,7 @@ const FARM = (() => {
   if (typeof document !== 'undefined' && !document.getElementById('farmCss')) { const el = document.createElement('style'); el.id = 'farmCss'; el.textContent = CSS; document.head.appendChild(el); }
   /* 12-02 밭 칸 누르기는 다시 그리지 않고 그 자리만 고침(폰에서 누를 때마다 화면 전체를 새로 그리면 스크롤이 튀었음) — 칸·코인·날씨·알림·씨앗 줄.
      밭 화면이 떠 있을 때만 참(아니면 앱이 다시 그림). 누른 칸 단추는 그대로 남으니 포커스·스크롤도 그대로 */
-  const soft = v => v === 'cell';
+  const soft = v => v === 'cell' || v === 'anim';      // 12-08 동물 누르기도 그 자리만(✨·알림·코인)
   function update(st, now) {
     const W = document.getElementById('fmW'), sd = W && W.querySelector('.fmseeds'); if (!W || U.tab !== 'field' || !sd) return false;
     const n = seedsHtml(st); if (sd.outerHTML !== n) sd.outerHTML = n;
