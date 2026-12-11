@@ -434,7 +434,7 @@ details.more summary{cursor:pointer;color:var(--soft);font-size:.9rem;padding:4p
 </div></nav>
 
 <script>
-const APP_VER = '12-08 a';   // 고칠 때마다 바꿔서 핸드폰에 새 판이 왔는지 확인
+const APP_VER = '12-11 a';   // 고칠 때마다 바꿔서 핸드폰에 새 판이 왔는지 확인
 
 /* ---------- 날짜 ---------- */
 const pad = n => String(n).padStart(2, '0');
@@ -3968,7 +3968,7 @@ function farmAct(v, x) {
   setTimeout(() => { const e = document.querySelector(FARM.focusSel(v, x)) || document.querySelector('#fmW [data-v="tab"][aria-pressed="true"]'); if (e) e.focus({ preventScroll: true }); }, 0);
 }
 /* 12-05 선물: 같은 주소의 gift.json 을 열 때·돌아올 때 가져옴(캐시 없이). 예 {"id":"2026-12-05-a","farmCoins":5000,"msg":"…"}
-   id 마다 한 번만(적용한 id 는 이 기기 localStorage 'bona.gift'), farmCoins = 농장 코인을 그 값으로 맞춤(0~1,000,000 정수만), msg = 알림 한 번.
+   id 마다 한 번만(적용한 id 는 이 기기 localStorage 'bona.gift'), farmCoins = 농장 코인을 그 값으로 맞춤(0~1,000,000 정수만), words = 영어 단어장에 더함(12-11), msg = 알림 한 번.
    파일 없음·깨진 JSON·인터넷 없음은 조용히 넘어감. farmCoins 가 이상하면 id 를 적지 않음 → 값만 고쳐 같은 id 로 다시 올려도 됨 */
 const GIFT_LS = 'bona.gift';
 let giftBusy = false;
@@ -3984,9 +3984,19 @@ async function checkGift() {
     const g = await res.json(); if (!g || typeof g.id !== 'string' || !g.id) return;
     let done = []; try { done = JSON.parse(localStorage.getItem(GIFT_LS) || '[]'); if (!Array.isArray(done)) done = []; } catch (e) { done = []; }
     if (done.includes(g.id)) return;
+    if ('words' in g && !Array.isArray(g.words)) return;
     if ('farmCoins' in g) {
       const n = g.farmCoins; if (!Number.isInteger(n) || n < 0 || n > 1e6) return;
       const st = farmState(); st.coins = n; farmSaveQuiet(st);
+    }
+    if (g.words) {      /* 12-11 단어장에 더함: [{"en":"speed","ko":"빨리 가다"}…], 이미 있는 영어(대소문자 무시)·빈 칸은 건너뜀, 한 번에 300개까지 */
+      const have = new Set(S.words.map(w => w.en.toLowerCase())), add = {}, now = Date.now(); let n = 0;
+      for (const w of g.words.slice(0, 300)) {
+        const en = w && typeof w.en === 'string' ? w.en.trim().slice(0, 40) : '', ko = w && typeof w.ko === 'string' ? w.ko.trim().slice(0, 40) : '';
+        if (!en || !ko || have.has(en.toLowerCase())) continue;
+        have.add(en.toLowerCase()); add[uid('v')] = { kind: 'word', en, ko, at: new Date(now + n).toISOString(), right: 0, wrong: 0 }; n++;
+      }
+      if (n) putMany(add);
     }
     done.push(g.id); localStorage.setItem(GIFT_LS, JSON.stringify(done.slice(-50)));
     if (!UI.game || UI.game.type === 'farm') FARM.keepY(render);      /* 농장을 열어 둔 중이면 코인이 바로 바뀜(스크롤 그대로) */
