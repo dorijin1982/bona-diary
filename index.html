@@ -435,7 +435,7 @@ details.more summary{cursor:pointer;color:var(--soft);font-size:.9rem;padding:4p
 </div></nav>
 
 <script>
-const APP_VER = '12-11 c';   // 고칠 때마다 바꿔서 핸드폰에 새 판이 왔는지 확인
+const APP_VER = '12-11 d';   // 고칠 때마다 바꿔서 핸드폰에 새 판이 왔는지 확인
 
 /* ---------- 날짜 ---------- */
 const pad = n => String(n).padStart(2, '0');
@@ -4066,7 +4066,7 @@ function flushPlay() {                             // 다시 그리지 않고 �
 }
 setInterval(() => {
   const g = UI.game; if (!g || g.over || document.hidden || UI.tab !== 'game') return;
-  if (g.type === 'pet' || g.type === 'farm') return;                // 키우기·농장: 게임 시간에 안 셈(12-01 b, 12-02)
+  if (freeGame(g.type)) return;                                    // 키우기·농장·영어 단어·영어 문장: 게임 시간에 안 셈(12-01 b, 12-02, 12-11)
   if (g.type === 'land' && !LAND.running(g.L)) return;            // 땅따먹기: 고르는 화면·멈춤 동안은 안 셈
   if (g.type === 'card' && !CARD.running(g.C)) return;             // 카드놀이: 첫 움직임 전·이긴 판은 안 셈
   if (g.type === 'mine' && !MINE.running(g.M)) return;             // 지뢰찾기: 첫 칸 열기 전·끝난 판은 안 셈
@@ -4086,6 +4086,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) flush
 
 const gameOpen = () => (S.settings.gameLock === false || tasksLeft() === 0) && gameTimeLeft() > 0;
 const petOpen = () => true;      /* 키우기: 게임 시간·할 일 잠금 어느 것에도 안 막힘(12-01 c) */
+const freeGame = t => t === 'pet' || t === 'farm' || isWordGame(t);      /* 12-11 영어 단어·영어 문장도 할 일·게임 시간 제한 없이(사용자 요청) */
 const petGoLine = '<br><button type="button" class="petgo" data-act="gstart" data-g="farm">🌱 농장은 계속 돌볼 수 있어요 →</button><br><button type="button" class="petgo" data-act="gstart" data-g="pet">🥚 키우기는 계속 돌볼 수 있어요 →</button>';      /* 목록 순서(농장 → 키우기)와 같게 */
 
 function mathQ() {
@@ -4532,11 +4533,11 @@ function vGame() {
         : open ? '' : `<div class="lock">오늘 할 일 ${left}개가 남았어요.<br>다 하면 게임이 열려요!${petGoLine}</div>`}
       <div class="gchips">${Object.entries(GAMES).map(([t, x]) => {      /* 12-03 알약 칩: 아이콘·이름만, 설명·기록·잠긴 까닭은 title·aria-label 로 */
         const wordLock = t === 'word' && S.words.length < 4, defLock = t === 'wdef' && (S.words.length < 4 || defWords().length < 4);
-        const on = (x.pet || x.farm ? petOpen() : open) && !wordLock && !defLock;
+        const on = (freeGame(t) ? petOpen() : open) && !wordLock && !defLock;
         const info = x.farm ? FARM.summary(farmState(), Date.now()) : x.card ? cardBest() || '아직 이긴 판이 없어요' : x.pet ? PET.summary(petState()) : wordLock ? `공부 탭에서 단어를 4개 넣으면 열려요 (지금 ${S.words.length}개)`
           : defLock ? `영어 풀이가 있는 단어가 4개 있어야 열려요 (지금 ${defWords().length}개)`
           : `최고: ${x.lv || x.mine ? (lv => lv ? `${lvBest(gs, t, lv)}${x.unit} (${PIANO.LEVELS[lv].name})` : '아직 없음')(['hard', 'normal', 'easy'].find(l => lvBest(gs, t, l))) : gs[t + 'Best'] ? `${gs[t + 'Best']}${x.unit}` : '아직 없음'}`;
-        const tip = [x.desc, info, x.pet || x.farm ? '시간 제한 없음' : ''].filter(Boolean).join(' · ');
+        const tip = [x.desc, info, freeGame(t) ? '시간 제한 없음' : ''].filter(Boolean).join(' · ');
         return `<button type="button" class="gchip" data-act="gstart" data-g="${t}" title="${esc(tip)}" aria-label="${esc(x.name + (wordLock || defLock ? ' (잠김)' : '') + ' — ' + tip)}" ${on ? '' : 'disabled'}>${ic(x.ic)}<span>${x.name}</span></button>`; }).join('')}
       </div>
       ${open && !timeOut && S.words.length < 4 ? `<p class="muted small gnote">영어 단어는 공부 탭에서 단어를 4개 넣으면 열려요 (지금 ${S.words.length}개)</p>` : ''}
@@ -4925,7 +4926,7 @@ document.addEventListener('click', e => {
       break;
     }
     case 'allergy': { const st = clone(S.settings), n = +b.dataset.n, s = new Set(st.allergy || []); s.has(n) ? s.delete(n) : s.add(n); st.allergy = [...s].sort((a, c) => a - c); saveSettings(st); break; }
-    case 'gstart': if (b.dataset.g === 'pet' || b.dataset.g === 'farm' ? petOpen() : gameOpen()) startGame(b.dataset.g); else render(); break;
+    case 'gstart': if (freeGame(b.dataset.g) ? petOpen() : gameOpen()) startGame(b.dataset.g); else render(); break;
     case 'pet': petAct(b.dataset.v, b.dataset.x); break;
     case 'farm': farmAct(b.dataset.v, b.dataset.x); break;
     case 'gquit': flushPlay(); stopTimer(); UI.game = null; render(); break;
