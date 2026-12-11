@@ -270,6 +270,7 @@ table.grid td.emo{font-size:1rem;background:transparent}
 .wstat{font-size:.75rem;color:var(--soft);white-space:nowrap}
 .wq{text-align:center;display:grid;gap:4px;justify-items:center}
 .wq .big{font-family:var(--display);font-size:2.1rem;line-height:1.2;overflow-wrap:anywhere}
+.wq .big.wdef{font-size:1.35rem;line-height:1.4;max-width:30ch}
 .opts.words .btn{font-size:1.1rem;min-height:58px;overflow-wrap:anywhere;padding:8px}
 details.more summary{cursor:pointer;color:var(--soft);font-size:.9rem;padding:4px 0}
 /* 읽는 중 */
@@ -434,7 +435,7 @@ details.more summary{cursor:pointer;color:var(--soft);font-size:.9rem;padding:4p
 </div></nav>
 
 <script>
-const APP_VER = '12-11 a';   // 고칠 때마다 바꿔서 핸드폰에 새 판이 왔는지 확인
+const APP_VER = '12-11 b';   // 고칠 때마다 바꿔서 핸드폰에 새 판이 왔는지 확인
 
 /* ---------- 날짜 ---------- */
 const pad = n => String(n).padStart(2, '0');
@@ -3989,14 +3990,18 @@ async function checkGift() {
       const n = g.farmCoins; if (!Number.isInteger(n) || n < 0 || n > 1e6) return;
       const st = farmState(); st.coins = n; farmSaveQuiet(st);
     }
-    if (g.words) {      /* 12-11 단어장에 더함: [{"en":"speed","ko":"빨리 가다"}…], 이미 있는 영어(대소문자 무시)·빈 칸은 건너뜀, 한 번에 300개까지 */
-      const have = new Set(S.words.map(w => w.en.toLowerCase())), add = {}, now = Date.now(); let n = 0;
+    if (g.words) {      /* 12-11 단어장에 더함: [{"en":"speed","ko":"빨리 가다","def":"to go fast"}…], 빈 칸은 건너뜀, 한 번에 300개까지.
+                           이미 있는 영어(대소문자 무시)는 새로 안 만들고 def(영어 풀이)만 채움 → 풀이 문제에 쓰임 */
+      const have = new Map(S.words.map(w => [w.en.toLowerCase(), w.key])), add = {}, now = Date.now(); let n = 0;
       for (const w of g.words.slice(0, 300)) {
-        const en = w && typeof w.en === 'string' ? w.en.trim().slice(0, 40) : '', ko = w && typeof w.ko === 'string' ? w.ko.trim().slice(0, 40) : '';
-        if (!en || !ko || have.has(en.toLowerCase())) continue;
-        have.add(en.toLowerCase()); add[uid('v')] = { kind: 'word', en, ko, at: new Date(now + n).toISOString(), right: 0, wrong: 0 }; n++;
+        const s = k => w && typeof w[k] === 'string' ? w[k].trim() : '';
+        const en = s('en').slice(0, 40), ko = s('ko').slice(0, 40), def = s('def').slice(0, 120), old = have.get(en.toLowerCase());
+        if (!en || !ko) continue;
+        if (old) { if (def && docs[old] && docs[old].def !== def) add[old] = { ...(add[old] || docs[old]), def }; continue; }
+        const k = uid('v'); have.set(en.toLowerCase(), k);
+        add[k] = { kind: 'word', en, ko, ...(def ? { def } : {}), at: new Date(now + n).toISOString(), right: 0, wrong: 0 }; n++;
       }
-      if (n) putMany(add);
+      if (Object.keys(add).length) putMany(add);
     }
     done.push(g.id); localStorage.setItem(GIFT_LS, JSON.stringify(done.slice(-50)));
     if (!UI.game || UI.game.type === 'farm') FARM.keepY(render);      /* 농장을 열어 둔 중이면 코인이 바로 바뀜(스크롤 그대로) */
@@ -4019,7 +4024,8 @@ function wordQs() {          // 많이 틀린 단어가 더 자주 나오게 골
     pick.push(ws.splice(i, 1)[0]);
   }
   return pick.map(w => {
-    const dir = Math.random() < 0.7 ? 'en' : 'ko';           // en: 영어 보고 뜻 고르기
+    const r = Math.random();      // en: 영어 보고 뜻 고르기, ko: 뜻 보고 영어, def(12-11): 영어 풀이 문장 보고 영어 단어(풀이 있는 단어만)
+    const dir = w.def ? (r < 0.4 ? 'en' : r < 0.6 ? 'ko' : 'def') : r < 0.7 ? 'en' : 'ko';
     const key = dir === 'en' ? 'ko' : 'en', ans = w[key];
     const others = shuffle([...new Set(S.words.filter(x => x.key !== w.key).map(x => x[key]))].filter(v => v !== ans)).slice(0, 3);
     return { w, dir, ans, opts: shuffle([ans, ...others]) };
@@ -4557,8 +4563,8 @@ function vGame() {
     return `<section class="card">${bar}
       <div class="gstat"><span>문제 <span class="num">${g.i + 1} / ${g.qs.length}</span></span><span>맞힌 것 <span class="num">${g.score}</span></span></div>
       <div class="bar"><i style="width:${g.i / g.qs.length * 100}%"></i></div>
-      <div class="wq" aria-live="polite"><span class="muted">${q.dir === 'en' ? '무슨 뜻일까요?' : '영어로 뭘까요?'}</span>
-        <span class="big">${esc(q.dir === 'en' ? q.w.en : q.w.ko)}</span>
+      <div class="wq" aria-live="polite"><span class="muted">${q.dir === 'en' ? '무슨 뜻일까요?' : q.dir === 'def' ? '이 설명에 맞는 단어는?' : '영어로 뭘까요?'}</span>
+        <span class="big${q.dir === 'def' ? ' wdef' : ''}" lang="${q.dir === 'ko' ? 'ko' : 'en'}">${esc(q.dir === 'en' ? q.w.en : q.dir === 'def' ? q.w.def : q.w.ko)}</span>
         ${q.dir === 'en' && canSpeak() ? `<button class="pill" data-act="gsay">🔊 소리 듣기</button>` : ''}</div>
       <div class="opts words">${q.opts.map((v, k) => `<button class="btn" id="wo-${k}" data-act="wpick" data-k="${k}">${esc(v)}</button>`).join('')}</div>
       <p class="fb ${g.fb ? (g.good ? 'good' : 'bad') : ''}" role="status">${esc(g.fb)}</p>
