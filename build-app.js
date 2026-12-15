@@ -1,5 +1,6 @@
 // BONA DIARY 만들기: index.html(화면 원본) → app/ (GitHub Pages 에 올릴 폴더) + dist/BONA DIARY.html (파일 하나판)
 // 실행: node build-app.js   (아이콘은 node make-icons.js 로 따로)
+// app/gift.json(코인 선물 파일)은 손으로 고치는 파일 — 이 빌드는 건드리지 않음(app 폴더를 지우지 않고 위 파일만 덮어씀)
 const fs = require('fs');
 const path = require('path');
 const root = __dirname;
@@ -40,13 +41,14 @@ const manifest = {
 fs.writeFileSync(path.join(app, 'manifest.webmanifest'), JSON.stringify(manifest, null, 2));
 
 fs.writeFileSync(path.join(app, 'sw.js'), `// 인터넷 없이도 열리게: 화면은 새 것 먼저(없으면 저장본), 나머지는 저장본 먼저
-const V = 'bona-v2';
+const V = 'bona-v5';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {
   const r = e.request; if (r.method !== 'GET') return;
   const u = new URL(r.url);
+  if (u.origin === location.origin && u.pathname.endsWith('/gift.json')) return;      // 12-05 선물 파일은 저장 안 함(늘 인터넷에서)
   if (r.mode === 'navigate') {
     e.respondWith(fetch(r, { cache: 'no-cache' }).then(res => { if (res.ok) { const c = res.clone(); caches.open(V).then(x => x.put('./index.html', c)); } return res; })
       .catch(() => caches.match('./index.html')));
