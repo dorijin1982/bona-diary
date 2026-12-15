@@ -1,4 +1,4 @@
-<title>BONA DIARY</title>
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#EEF5F2"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#11181E"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="BONA"><meta name="apple-mobile-web-app-status-bar-style" content="default"><style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style></head><body><title>BONA DIARY</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -2649,9 +2649,9 @@ const FARM_SEASON = (() => {
    12-08: 마당 세로 = 폭 × YARD(2) — 꾸밀 자리를 늘림(장식 y% 는 그대로 마당 기준). 동물(닭·소·양)은 밭 화면에서도 단추(data-v anim, 밭 칸 뒤 z 0 이라 칸을 안 가림).
    창고 = 작물·황금·동물 생산물 팔기 + 오늘의 주문(quest.js) + 도감(접힘). 머리 줄에 업적 n/8·계절(season.js).
    12-15 퀄리티: 마당 바닥 무늬(계절별) · 작물별 자라는 모습(어린 열매) · 동작 효과(칸 튀기·떠오르는 글·다 큰 칸 반짝임) · [모두 물 주기][모두 거두기] · 창고 [전부 팔기]·오늘의 시세·주문 셋 중 고르기
-   FARM.opt 로 앱마다 켜고 끔(기본 켬, jy 는 끔): scene = 밤(19~6시 어둡게·불 켜짐)·비 연출, party = 레벨·업적 축하 창(폭죽), streak = 연속 출석 받기, sound = 효과음 단추(머리 줄, 저장 st.snd 기본 꺼짐). */
+   FARM.opt 로 앱마다 켜고 끔(기본 켬): scene = 밤(19~6시 어둡게·불 켜짐), rain = 비 연출, party = 레벨·업적 축하 창(폭죽), streak = 연속 출석 받기, sound = 효과음 단추(머리 줄, 저장 st.snd 기본 꺼짐). */
 const FARM = (() => {
-  const T = FARM_DATA, R = FARM_RULES, Q = FARM_QUEST, SN = FARM_SEASON, U = { tab: 'field', sel: '', k: 0, note: '', pick: '', item: '', dg: 'n', party: null, fx: null }, hooks = { act: null }, opt = { scene: true, party: true, streak: true, sound: true };
+  const T = FARM_DATA, R = FARM_RULES, Q = FARM_QUEST, SN = FARM_SEASON, U = { tab: 'field', sel: '', k: 0, note: '', pick: '', item: '', dg: 'n', party: null, fx: null }, hooks = { act: null }, opt = { scene: true, rain: true, party: true, streak: true, sound: true };
   const jo = R.jo, tm = ms => ms >= T.H ? (ms % T.H ? `${Math.floor(ms / T.H)}시간 ${Math.round(ms % T.H / T.M)}분` : `${ms / T.H}시간`) : `${Math.round(ms / T.M)}분`;
   const left = ms => ms <= 0 ? '곧' : ms < T.M ? '1분 안' : tm(Math.ceil(ms / T.M) * T.M);
   const STG = ['심음', '싹', '자람', '다 큼'];
@@ -2679,8 +2679,8 @@ const FARM = (() => {
       ${opt.sound ? `<button type="button" class="fmsnd" data-act="farm" data-v="snd" aria-pressed="${!!st.snd}" aria-label="효과음 ${st.snd ? '켜짐, 누르면 끄기' : '꺼짐, 누르면 켜기'}" title="효과음">${st.snd ? '🔊' : '🔇'}</button>` : ''}
       <span class="fmwx"><span class="fmsz" aria-hidden="true">${WX_SIZER}</span><span id="fmWx">${wxNow(now)}</span></span></div>`;
   }
-  /* 12-15 마당 연출 class: 밤(fm-night)·비(fm-rain) — opt.scene 일 때만, paint 가 10초마다 고침 */
-  const sceneCls = now => opt.scene ? `${R.night(now) ? ' fm-night' : ''}${R.weather(now) === 'rain' ? ' fm-rain' : ''}` : '';
+  /* 12-15 마당 연출 class: 밤(fm-night) = opt.scene, 비(fm-rain) = opt.rain — paint 가 10초마다 고침 */
+  const sceneCls = now => `${opt.scene && R.night(now) ? ' fm-night' : ''}${opt.rain && R.weather(now) === 'rain' ? ' fm-rain' : ''}`;
   /* 12-08 동물(생산물 있는 장식): [받을 수 있나, 읽는 말] — 밭 화면 단추의 class·aria-label */
   function animInfo(d, now) { const D = T.DECOR[d.k], P = Q.prodOf(d), rd = Q.ready(d, now); return [rd, rd ? `${D.name}, ${P.name} 받을 수 있어요, 누르면 받기` : `${D.name}, 오늘 ${P.name} 받았어요`]; }
   const tabBtn = (k, t) => `<button type="button" data-act="farm" data-v="tab" data-x="${k}" aria-pressed="${U.tab === k}">${t}</button>`;
@@ -5269,3 +5269,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) { re
 initStore();
 checkGift();
 </script>
+<script>
+if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) {}
+</script></body></html>
