@@ -235,6 +235,24 @@ nav.tabs button[aria-current="page"]{color:var(--berry);background:var(--berry-b
 .sp b{font-family:var(--display);font-weight:400;color:var(--soft);margin-right:4px}
 .sp.test{border-color:var(--berry);color:var(--berry)}
 .wdays{display:flex;gap:4px;flex-wrap:wrap}
+/* 시간표 (12-15) — 월~일 × 9시~22시 30분 칸, jy diary 시간표와 같은 모양 */
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.ttwrap{--tth:24px;margin:0 -4px 0 -8px}
+.ttg{display:grid;grid-template-columns:28px repeat(7,minmax(0,1fr));position:relative}
+.tth{font-size:.85rem;text-align:center;padding:2px 0 6px;color:var(--soft);grid-row:1;font-family:var(--display)}.tth.sat{color:#3A6FC4}.tth.sun{color:var(--berry)}
+.tth.now{color:var(--ink);font-weight:700}.tth.now::after{content:'';display:block;width:18px;height:3px;border-radius:2px;background:var(--berry);margin:2px auto 0}
+.ttt{grid-column:1;font-size:.66rem;color:var(--soft);text-align:right;padding-right:4px;transform:translateY(-.5em);white-space:nowrap;letter-spacing:-.03em}
+.ttcell{border-top:1px solid var(--line);border-left:1px solid var(--line);cursor:pointer;min-width:0}.ttcell.half{border-top-style:dashed}
+.ttcell.last{border-right:1px solid var(--line)}.ttcell.bot{border-bottom:1px solid var(--line)}
+.ttcell.now{background:color-mix(in srgb,var(--berry) 6%,transparent)}
+@media (hover:hover){.ttcell:hover{background:color-mix(in srgb,var(--mint) 14%,transparent)}}
+.tti{--k:var(--mint);margin:1px;min-width:0;min-height:0;overflow:hidden;z-index:1;display:flex;flex-direction:column;align-items:stretch;text-align:left;padding:2px 2px 2px 3px;border:0;border-left:3px solid var(--k);border-radius:5px;background:color-mix(in srgb,var(--k) 22%,var(--card));color:var(--ink);font:inherit;font-size:.7rem;line-height:1.2;cursor:pointer;word-break:keep-all;overflow-wrap:anywhere}
+.tti b{font-weight:700;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3}.tti.one b{-webkit-line-clamp:1;white-space:nowrap;text-overflow:ellipsis;display:block}
+.tti small{font-size:.62rem;color:var(--soft);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.tti.on{outline:2px solid var(--berry);outline-offset:0}.tti:focus-visible{outline:2px solid var(--berry);outline-offset:1px;z-index:2}
+.ttk0{--k:var(--mint)}.ttk1{--k:var(--berry)}.ttk2{--k:#3A6FC4}.ttk3{--k:#D98A1E}.ttk4{--k:#8A5CC2}.ttk5{--k:#2E9C8F}
+.ttform{display:grid;gap:10px;padding:12px;border:1.5px solid var(--berry);border-radius:14px;background:var(--berry-bg)}.ttft{font-family:var(--display);font-weight:400;font-size:1.05rem}
+@media (max-width:360px){.tti small.tm{display:none}}
 .wdays button{min-width:40px;min-height:40px;border:1.5px solid var(--line);background:var(--card);border-radius:10px;font-family:var(--display)}
 .wdays button[aria-pressed="true"]{background:var(--mint);color:var(--card);border-color:var(--mint)}
 .notes{margin:0;padding-left:1.1em;display:grid;gap:6px;font-size:.92rem;overflow-wrap:anywhere}
@@ -435,7 +453,7 @@ details.more summary{cursor:pointer;color:var(--soft);font-size:.9rem;padding:4p
 </div></nav>
 
 <script>
-const APP_VER = '12-15 c';   // 고칠 때마다 바꿔서 핸드폰에 새 판이 왔는지 확인
+const APP_VER = '12-15 d';   // 고칠 때마다 바꿔서 핸드폰에 새 판이 왔는지 확인
 
 /* ---------- 날짜 ---------- */
 const pad = n => String(n).padStart(2, '0');
@@ -971,6 +989,103 @@ function schedCardToday() {
   </section>`;
 }
 
+/* ================= 시간표 (12-15, jy diary 시간표와 같은 모양) — 일정 탭 '시간표' 카드 =================
+   자료 = settings.tt [{ id, d(0 월 ~ 6 일), s, e(그날 0시부터 분, 540 = 9:00 ~ 1320 = 22:00, 30분 단위), t(이름), m(장소·메모) }]
+   부모님은 gift.json 의 "tt" 로 통째로 보내 줄 수 있음(checkGift). 같은 요일에 겹치는 시간은 막음.
+   빈 칸을 누르면 그 요일·시각으로, 일정을 누르면 고치기로 카드 아래 칸이 열림. 키보드는 [일정 넣기]·일정 칸(단추)으로 다 됨. */
+const TT_DAYS = ['월', '화', '수', '목', '금', '토', '일'];
+const TT_FROM = 540, TT_TO = 1320, TT_STEP = 30, TT_N = (TT_TO - TT_FROM) / TT_STEP;
+const ttHm = m => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`;
+const ttHmLong = m => { const h = Math.floor(m / 60), mm = m % 60; return `${h < 12 ? '오전' : '오후'} ${h > 12 ? h - 12 : h}시${mm ? ' ' + mm + '분' : ''}`; };
+const ttOk = x => x && typeof x.id === 'string' && Number.isInteger(x.d) && x.d >= 0 && x.d < 7 && Number.isInteger(x.s) && Number.isInteger(x.e) && x.s >= TT_FROM && x.e <= TT_TO && x.e > x.s && (x.s - TT_FROM) % TT_STEP === 0 && (x.e - TT_FROM) % TT_STEP === 0 && typeof x.t === 'string' && x.t.trim();
+const ttList = () => (Array.isArray(S.settings.tt) ? S.settings.tt : []).filter(ttOk);
+const ttColor = t => { let h = 0; for (const ch of String(t || '')) h = (h * 31 + ch.codePointAt(0)) % 9973; return h % 6; };      /* 같은 이름이면 같은 색 */
+const ttToday = () => (parseD(today()).getDay() + 6) % 7;
+const ttFocus = sel => { const b = document.querySelector(sel); if (b) b.focus({ preventScroll: true }); };
+function ttClean(arr) {      /* gift 로 받은 것 고르기: 모양이 맞는 것만, 같은 요일 겹치면 뒤엣것 버림 */
+  const out = [];
+  for (const x of (Array.isArray(arr) ? arr : []).slice(0, 200)) {
+    const y = x && { id: typeof x.id === 'string' && x.id ? x.id.slice(0, 40) : uid('tt'), d: x.d, s: x.s, e: x.e, t: String(x.t || '').trim().slice(0, 20), m: String(x.m || '').trim().slice(0, 30) };
+    if (ttOk(y) && !out.some(z => z.d === y.d && z.s < y.e && y.s < z.e)) out.push(y);
+  }
+  return out;
+}
+
+function ttCard() {
+  const its = ttList(), td = ttToday(), E = UI.ttEd;
+  let h = '<div class="tth" aria-hidden="true"></div>';
+  TT_DAYS.forEach((w, d) => { h += `<div class="tth${d === 5 ? ' sat' : d === 6 ? ' sun' : ''}${d === td ? ' now' : ''}" style="grid-column:${d + 2}">${w}${d === td ? '<span class="vh"> (오늘)</span>' : ''}</div>`; });
+  for (let i = 0; i < TT_N; i += 2) h += `<div class="ttt" style="grid-row:${i + 2}/span 2" aria-hidden="true">${Math.floor((TT_FROM + i * TT_STEP) / 60)}시</div>`;
+  for (let d = 0; d < 7; d++) for (let i = 0; i < TT_N; i++) h += `<div class="ttcell${i % 2 ? ' half' : ''}${d === td ? ' now' : ''}${d === 6 ? ' last' : ''}${i === TT_N - 1 ? ' bot' : ''}" data-act="ttSlot" data-d="${d}" data-s="${TT_FROM + i * TT_STEP}" style="grid-column:${d + 2};grid-row:${i + 2}"></div>`;
+  its.slice().sort((a, b) => a.d - b.d || a.s - b.s).forEach(x => {
+    const r0 = (x.s - TT_FROM) / TT_STEP + 2, r1 = (x.e - TT_FROM) / TT_STEP + 2, n = r1 - r0;
+    h += `<button type="button" class="tti ttk${ttColor(x.t)}${n === 1 ? ' one' : ''}${E && E.id === x.id ? ' on' : ''}" id="tti-${esc(x.id)}" data-act="ttEdit" data-id="${esc(x.id)}" style="grid-column:${x.d + 2};grid-row:${r0}/${r1}"
+      aria-label="${TT_DAYS[x.d]}요일 ${ttHmLong(x.s)}부터 ${ttHmLong(x.e)}까지 ${esc(x.t)}${x.m ? ', ' + esc(x.m) : ''}, 고치기"><b>${esc(x.t)}</b>${n >= 2 ? `<small class="tm">${ttHm(x.s)}</small>` : ''}${n >= 3 && x.m ? `<small>${esc(x.m)}</small>` : ''}</button>`;
+  });
+  return `<section class="card" id="ttCard">
+    <div class="card-h"><h2>시간표</h2><button type="button" class="pill" id="ttAdd" data-act="ttNew">＋ 일정 넣기</button></div>
+    <div class="ttwrap"><div class="ttg" style="grid-template-rows:auto repeat(${TT_N},var(--tth))">${h}</div></div>
+    <p class="note" style="margin:0">${its.length ? `한 주 ${its.length}개 · ` : ''}빈 칸을 누르면 그 요일·시간으로 넣어요. 일정을 누르면 고치거나 지워요.</p>
+    ${E ? ttForm(E) : ''}
+  </section>`;
+}
+function ttForm(E) {
+  const x = E.id ? ttList().find(y => y.id === E.id) : null, opt = (v, cur) => `<option value="${v}"${v === cur ? ' selected' : ''}>${ttHm(v)}</option>`;
+  let so = '', eo = ''; for (let m = TT_FROM; m < TT_TO; m += TT_STEP) so += opt(m, E.s); for (let m = TT_FROM + TT_STEP; m <= TT_TO; m += TT_STEP) eo += opt(m, E.e);
+  return `<form data-form="ttSave" class="ttform" id="ttForm" aria-labelledby="ttT">
+    <b id="ttT" class="ttft">${x ? '✏️ 일정 고치기' : '➕ 일정 넣기'}</b>
+    <div><span class="muted">요일${x ? '' : ' (여러 개 골라도 돼요)'}</span><div class="wdays" role="group" aria-label="요일">${TT_DAYS.map((w, d) => `<button type="button" data-act="ttDay" data-v="${d}" aria-pressed="${E.days.includes(d)}">${w}</button>`).join('')}</div></div>
+    <div class="two"><label class="lb">시작<select class="field" id="ttS">${so}</select></label><label class="lb">끝<select class="field" id="ttE">${eo}</select></label></div>
+    <label class="lb">이름<input class="field" id="ttName" maxlength="20" autocomplete="off" placeholder="예: 피아노 학원"></label>
+    <label class="lb">장소·메모 (없으면 비워 두기)<input class="field" id="ttMemo" maxlength="30" autocomplete="off" placeholder="예: 2층 302호"></label>
+    ${msg('tt')}
+    <div class="two"><button type="button" class="btn ghost" data-act="ttClose">그만두기</button><button class="btn">${x ? '저장' : '넣기'}</button></div>
+    ${x ? `<button type="button" class="x" data-act="ttDel" data-id="${esc(x.id)}" style="justify-self:start;color:var(--berry)">이 일정 지우기</button>` : ''}
+  </form>`;
+}
+function ttOpen(E, back) {
+  const x = E.id ? ttList().find(y => y.id === E.id) : null;
+  UI.ttEd = { ...E, back }; UI.msg = {}; render();
+  const set = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };      /* render 가 적던 값을 되살려서 그 뒤에 채움 */
+  set('ttS', String(E.s)); set('ttE', String(E.e)); set('ttName', x ? x.t : ''); set('ttMemo', x ? x.m || '' : '');
+  const f = document.getElementById('ttForm'); if (f) f.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  ttFocus('#ttName');
+}
+function ttClose(sel) { const E = UI.ttEd; UI.ttEd = null; UI.msg = {}; render(); ttFocus(sel || (E && E.back) || '#ttAdd'); }
+function ttSubmit(f) {
+  const E = UI.ttEd; if (!E) return;
+  const v = id => ((document.getElementById(id) || {}).value || '').trim();
+  const days = [...f.querySelectorAll('[data-act=ttDay][aria-pressed=true]')].map(b => +b.dataset.v), s = +v('ttS'), e = +v('ttE'), t = v('ttName').slice(0, 20), m = v('ttMemo').slice(0, 30);
+  const hit = days.map(d => ttList().find(x => x.d === d && x.id !== E.id && x.s < e && s < x.e)).find(Boolean);
+  const err = !days.length ? '요일을 골라 주세요' : !(e > s) ? '끝 시간이 시작보다 늦어야 해요' : !t ? '이름을 적어 주세요' : hit ? `${TT_DAYS[hit.d]} ${ttHm(hit.s)}~${ttHm(hit.e)} '${hit.t}'와 겹쳐요` : '';
+  if (err) { UI.msg = { tt: err }; UI.good = null; render(); ttFocus(/요일/.test(err) ? '[data-act=ttDay]' : /끝 시간|겹쳐/.test(err) ? '#ttE' : '#ttName'); return; }
+  const st = clone(S.settings), cur = ttList(); let first, txt;
+  if (E.id) { st.tt = cur.map(x => x.id === E.id ? { ...x, d: days[0], s, e, t, m } : x); first = E.id; txt = `${TT_DAYS[days[0]]} ${ttHm(s)}~${ttHm(e)} ${t}(으)로 고쳤어요`; }
+  else { const add = days.sort((a, b) => a - b).map(d => ({ id: uid('tt'), d, s, e, t, m })); st.tt = [...cur, ...add]; first = add[0].id; txt = `${days.map(d => TT_DAYS[d]).join('·')} ${ttHm(s)}~${ttHm(e)} ${t} 넣었어요`; }
+  UI.ttEd = null; UI.msg = {}; saveSettings(st); ttFocus('#tti-' + first); toast(txt);
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-act^="tt"]'); if (!b) return;
+  switch (b.dataset.act) {
+    case 'ttNew': ttOpen({ days: [ttToday()], s: 900, e: 960 }, '#ttAdd'); break;
+    case 'ttSlot': { const s = +b.dataset.s; ttOpen({ days: [+b.dataset.d], s, e: Math.min(TT_TO, s + 60) }, '#ttAdd'); break; }
+    case 'ttEdit': { const x = ttList().find(y => y.id === b.dataset.id); if (x) ttOpen({ id: x.id, days: [x.d], s: x.s, e: x.e }, '#tti-' + x.id); break; }
+    case 'ttClose': ttClose(); break;
+    case 'ttDay': {      /* 칩만 바꿈(다시 그리지 않아 적던 이름 그대로). 고치기는 하나만 */
+      if (UI.ttEd && UI.ttEd.id) b.parentElement.querySelectorAll('[data-act=ttDay]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+      else b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true'));
+      if (UI.ttEd) UI.ttEd.days = [...b.parentElement.querySelectorAll('[aria-pressed=true]')].map(x => +x.dataset.v);
+      break;
+    }
+    case 'ttDel': arm(b, '정말 지울까요?', () => {
+      const x = ttList().find(y => y.id === b.dataset.id); if (!x) return;
+      const st = clone(S.settings); st.tt = ttList().filter(y => y.id !== x.id); UI.ttEd = null; UI.msg = {};
+      saveSettings(st); ttFocus('#ttAdd'); toast(`${TT_DAYS[x.d]} ${ttHm(x.s)} ${x.t} 지웠어요`); }); break;
+  }
+});
+document.addEventListener('change', e => { if (e.target && e.target.id === 'ttS') { const E = document.getElementById('ttE'); if (E && +E.value <= +e.target.value) E.value = String(Math.min(TT_TO, +e.target.value + 60)); } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && UI.ttEd && document.getElementById('ttForm') && document.getElementById('ttForm').contains(document.activeElement)) { e.preventDefault(); ttClose(); } });
+
 function vSched() {
   const t = today();
   if (!UI.wk) {
@@ -1012,6 +1127,8 @@ function vSched() {
 
   ${w && w.notes.length ? `<section class="card"><div class="card-h"><h2>이번 주 알림</h2></div><ul class="notes">${w.notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul>
     <p class="note">진도는 학교 사정에 따라 바뀔 수 있어요.</p></section>` : ''}
+
+  ${ttCard()}
 
   <section class="card">
     <div class="card-h"><h2>학원</h2><span class="muted">${acs.length}곳</span></div>
@@ -4360,6 +4477,7 @@ async function checkGift() {
     let done = []; try { done = JSON.parse(localStorage.getItem(GIFT_LS) || '[]'); if (!Array.isArray(done)) done = []; } catch (e) { done = []; }
     if (done.includes(g.id)) return;
     if ('words' in g && !Array.isArray(g.words)) return;
+    if ('tt' in g && (!Array.isArray(g.tt) || (g.tt.length && !ttClean(g.tt).length))) return;      /* 12-15 시간표 */
     if ('farmCoins' in g) {
       const n = g.farmCoins; if (!Number.isInteger(n) || n < 0 || n > 1e6) return;
       const st = farmState(); st.coins = n; farmSaveQuiet(st);
@@ -4377,6 +4495,7 @@ async function checkGift() {
       }
       if (Object.keys(add).length) putMany(add);
     }
+    if (g.tt) { const st = clone(S.settings); st.tt = ttClean(g.tt); saveSettings(st); }      /* 12-15 부모님이 보낸 시간표로 통째로 바꿈 */
     done.push(g.id); localStorage.setItem(GIFT_LS, JSON.stringify(done.slice(-50)));
     if (!UI.game || UI.game.type === 'farm') FARM.keepY(render);      /* 농장을 열어 둔 중이면 코인이 바로 바뀜(스크롤 그대로) */
     if (typeof g.msg === 'string' && g.msg.trim()) toast(g.msg.trim().slice(0, 100));
@@ -5192,7 +5311,7 @@ function arm(btn, label, fn) {
 document.addEventListener('click', e => {
   const tab = e.target.closest('nav.tabs button');
   if (tab && UI.tab === 'log' && tab.dataset.tab !== 'log' && DRAW.guard(() => tab.click())) return;      /* 그림 저장 안 하고 나가면 물어봄 */
-  if (tab) { flushPlay(); stopTimer(); UI.game = null; UI.parentOk = false; UI.tab = tab.dataset.tab; UI.msg = {}; UI.copyOut = ''; UI.acEdit = null; UI.acDays = []; if (UI.tab === 'sched') UI.wk = null; render(); window.scrollTo(0, 0); return; }
+  if (tab) { flushPlay(); stopTimer(); UI.game = null; UI.parentOk = false; UI.tab = tab.dataset.tab; UI.msg = {}; UI.copyOut = ''; UI.acEdit = null; UI.acDays = []; UI.ttEd = null; if (UI.tab === 'sched') UI.wk = null; render(); window.scrollTo(0, 0); return; }
   const b = e.target.closest('[data-act]'); if (!b) return;
   const act = b.dataset.act;
   const d = clone(dayOf(UI.date));
@@ -5417,6 +5536,7 @@ document.addEventListener('submit', e => {
     if (v) d.note = v; else delete d.note;
     UI.msg = { note: v ? '한 줄 일기를 저장했어요.' : '한 줄 일기를 지웠어요.' }; UI.good = 'note';
     saveDay(d);
+  } else if (kind === 'ttSave') { ttSubmit(f);
   } else if (kind === 'acad') {
     const name = document.getElementById('acName').value.trim(), days = UI.acDays || [];
     const start = document.getElementById('acStart').value, end = document.getElementById('acEnd').value;
