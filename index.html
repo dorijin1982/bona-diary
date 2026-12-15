@@ -235,6 +235,8 @@ nav.tabs button[aria-current="page"]{color:var(--berry);background:var(--berry-b
 .sp b{font-family:var(--display);font-weight:400;color:var(--soft);margin-right:4px}
 .sp.test{border-color:var(--berry);color:var(--berry)}
 .wdays{display:flex;gap:4px;flex-wrap:wrap}
+.gorow{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+@media (max-width:360px){.gorow{gap:6px}.gorow .pill{padding:6px 10px;font-size:.85rem}}      /* 12-15 오늘 화면 농장·시간표 바로 가기 */
 /* 시간표 (12-15) — 월~일 × 9시~22시 30분 칸, jy diary 시간표와 같은 모양 */
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .ttwrap{--tth:24px;margin:0 -4px 0 -8px}
@@ -453,7 +455,7 @@ details.more summary{cursor:pointer;color:var(--soft);font-size:.9rem;padding:4p
 </div></nav>
 
 <script>
-const APP_VER = '12-15 d';   // 고칠 때마다 바꿔서 핸드폰에 새 판이 왔는지 확인
+const APP_VER = '12-15 e';   // 고칠 때마다 바꿔서 핸드폰에 새 판이 왔는지 확인
 
 /* ---------- 날짜 ---------- */
 const pad = n => String(n).padStart(2, '0');
@@ -608,7 +610,7 @@ function vToday() {
     <button class="round" data-act="next" aria-label="다음 날" ${isToday ? 'disabled' : ''}>${ic('right')}</button>
   </div>
   ${isToday ? '' : `<div style="text-align:center"><button class="pill" data-act="gotoday">오늘로 돌아가기</button></div>`}
-  <div style="text-align:center"><button type="button" class="pill" data-act="gofarm"><span aria-hidden="true">🌱</span> 농장 바로 가기</button></div>
+  <div class="gorow"><button type="button" class="pill" data-act="gofarm"><span aria-hidden="true">🌱</span> 농장 바로 가기</button><button type="button" class="pill" data-act="gott"><span aria-hidden="true">🗓️</span> 시간표 바로 가기</button></div>
 
   <section class="card stickers" aria-label="스티커">
     <div class="big-star">${ic('star', 'fill')}<b class="num">${have}</b></div>
@@ -5320,6 +5322,7 @@ document.addEventListener('click', e => {
     case 'next': if (UI.date < today()) { UI.date = addDays(UI.date, 1); UI.followToday = UI.date === today(); render(); } break;
     case 'gotoday': UI.date = today(); UI.followToday = true; render(); break;
     case 'lsub': { const v = b.dataset.v, go = () => { UI.logSub = v; render(); }; if (v !== 'draw' && DRAW.guard(go)) break; go(); break; }      /* 그림에서 나갈 때 저장 안 한 그림이면 물어봄 */
+    case 'gott': { UI.tab = 'sched'; UI.wk = null; UI.ttEd = null; UI.msg = {}; render(); const c = document.getElementById('ttCard'); if (c) c.scrollIntoView({ block: 'start' }); ttFocus('#ttAdd'); break; }      /* 12-15 오늘 화면 시간표 바로 가기 → 일정 탭 시간표 카드 */
     case 'gofarm': flushPlay(); stopTimer(); UI.tab = 'game'; UI.msg = {}; startGame('farm'); { const f = document.querySelector('#fmW [data-v="tab"][aria-pressed="true"]'); if (f) f.focus({ preventScroll: true }); } break;      /* 12-02 오늘 화면 농장 바로가기: 농장은 시간 제한·할 일 잠금 없음 → 늘 열림 */
     case 'task': d.done = d.done || {}; d.done[b.dataset.id] = !d.done[b.dataset.id]; if (!d.done[b.dataset.id]) delete d.done[b.dataset.id]; saveDay(d); break;
     case 'hw': d.hw[+b.dataset.i].done = !d.hw[+b.dataset.i].done; saveDay(d); break;
