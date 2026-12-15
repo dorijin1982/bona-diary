@@ -435,7 +435,7 @@ details.more summary{cursor:pointer;color:var(--soft);font-size:.9rem;padding:4p
 </div></nav>
 
 <script>
-const APP_VER = '12-15 a';   // 고칠 때마다 바꿔서 핸드폰에 새 판이 왔는지 확인
+const APP_VER = '12-15 c';   // 고칠 때마다 바꿔서 핸드폰에 새 판이 왔는지 확인
 
 /* ---------- 날짜 ---------- */
 const pad = n => String(n).padStart(2, '0');
@@ -2393,7 +2393,7 @@ const FARM_DATA = (() => {
     { k: 'rich', name: '부자 농부', what: '코인 1만 모으기', n: 10000, coin: 500 },
   ];
   /* 12-15 더함: HOT_X = 오늘의 시세(날마다 열린 작물 하나가 판매가 2배), ORDER_N = 하루 주문 후보 수(셋 중 하나만 보냄), STREAK = 연속 출석(n일째 per×min(n,cap) 코인, 7일마다 bonus), NIGHT = 밤 시각(19시~6시 전, 마당 어둡게·불 켜짐) */
-  return { M, H, CROPS, LEVELS, SIZES, DECOR, DGROUPS, PRODUCTS, LEGACY, SEASONS, ACH, MAX_DECO: 40, SCALE: [0.5, 3], WEATHER, START_COINS: 30, WATER_MS: 8 * H, WEATHER_MS: 3 * H, BUG_P: 0.08, BUG_P_SCARE: 0.04, GOLD_P: 0.05, GOLD_X: 5, ORDER_X: 1.5, YARD: 2, MAX: 8, OLD_MAX: 4,
+  return { M, H, CROPS, LEVELS, SIZES, DECOR, DGROUPS, PRODUCTS, LEGACY, SEASONS, ACH, MAX_DECO: 40, SCALE: [0.5, 3], WEATHER, START_COINS: 30, WATER_MS: 8 * H, WEATHER_MS: 3 * H, BUG_P: 0.08, BUG_P_SCARE: 0.04, GOLD_P: 0.05, GOLD_X: 5, ORDER_X: 1.5, YARD: 2, YARD_H: [1, 2], YARD_STEP: 0.25, MAX: 8, OLD_MAX: 4,
     HOT_X: 2, ORDER_N: 3, STREAK: { per: 10, cap: 7, bonus: 100 }, NIGHT: [19, 6] };
   // MAX = 칸 번호 폭(행*MAX+열). 12-04 4 → 8, 옛 저장(cw 없음)은 OLD_MAX 폭. YARD = 마당 높이/폭(12-08 세로 2배, 옛 저장은 장식 y 를 반으로)
 })();
@@ -2417,7 +2417,7 @@ const FARM_RULES = (() => {
   const dayKey = t => { const d = new Date(t); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };      // 그 기기 날짜 'YYYY-MM-DD'
   const dayNum = t => { const d = new Date(t); return d.getFullYear() * 372 + d.getMonth() * 31 + d.getDate(); };      // 날짜마다 다른 정수(rnd 에 넣음)
   const STAT = () => ({ h: {}, gold: 0, bug: 0, anim: 0, order: 0 });
-  function fresh(now) { return { v: 1, coins: T.START_COINS, earn: 0, size: 0, seeds: { lettuce: 2 }, inv: {}, cells: Array(T.MAX * T.MAX).fill(null), cw: T.MAX, fx: 0, fy: 100, fz: 1, decos: [], own: {}, stat: STAT(), ach: {}, order: null, streak: null, snd: false, yard: T.YARD, last: now, seed: Math.floor(Math.random() * 1e9) }; }
+  function fresh(now) { return { v: 1, coins: T.START_COINS, earn: 0, size: 0, seeds: { lettuce: 2 }, inv: {}, cells: Array(T.MAX * T.MAX).fill(null), cw: T.MAX, fx: 0, fy: 100, fz: 1, decos: [], own: {}, stat: STAT(), ach: {}, order: null, streak: null, snd: false, yard: T.YARD, yh: T.YARD, last: now, seed: Math.floor(Math.random() * 1e9) }; }
   const clampP = v => Math.min(98, Math.max(2, Math.round((+v || 0) * 10) / 10));
   const clampF = v => Math.min(100, Math.max(0, Math.round((+v || 0) * 10) / 10));      // 12-04 밭 자리 fx·fy = 마당에서 밭을 뺀 남는 자리의 %(0 = 왼쪽·위, 100 = 오른쪽·아래) → 밭이 넓어져도 마당 밖으로 안 나감
   const clampS = v => Math.min(T.SCALE[1], Math.max(T.SCALE[0], Math.round((+v || 1) * 100) / 100));      // 장식 배율(기본 크기의 0.5~3배, 옛 자료 = 1)
@@ -2437,6 +2437,7 @@ const FARM_RULES = (() => {
     st.ach = raw.ach && typeof raw.ach === 'object' ? { ...raw.ach } : {};
     st.order = raw.order && typeof raw.order === 'object' && raw.order.d ? { d: String(raw.order.d), done: !!raw.order.done } : null;
     st.streak = raw.streak && typeof raw.streak === 'object' && raw.streak.d && raw.streak.n > 0 ? { d: String(raw.streak.d), n: raw.streak.n | 0 } : null; st.snd = raw.snd === true;      // 12-15 출석·효과음(옛 저장은 없음·꺼짐)
+    st.yh = clampY(raw.yh == null ? T.YARD : raw.yh);      // 12-15 마당 높이(폭의 1~2배, 사용자가 꾸미기에서 고름) — yard 는 저장 꼴 표시라 따로 둠, 옛 저장 = 2배
     return st;
   }
   const night = now => { const h = new Date(now).getHours(); return h >= T.NIGHT[0] || h < T.NIGHT[1]; };      // 12-15 밤(그 기기 시각)
@@ -2564,6 +2565,11 @@ const FARM_RULES = (() => {
   function move(st, id, x, y) { const d = st.decos.find(q => q.id === id); if (!d) return [false, '']; d.x = clampP(x); d.y = clampP(y); return [true, '']; }
   function moveField(st, x, y) { const fx = clampF(x), fy = clampF(y); if (fx === st.fx && fy === st.fy) return [false, '']; st.fx = fx; st.fy = fy; return [true, '']; }      // 12-04 밭 덩어리 옮기기(꾸미기 화면)
   /* 12-04 밭 배율(칸 수는 그대로, 보이는 크기만). 여기선 0.5~3 으로만 묶고, 화면 한도(칸 36px 이상·마당 안)는 view 가 재서 맞춘 값을 넘김 */
+  function clampY(h) { const [a, b] = T.YARD_H, s = T.YARD_STEP, n = Math.round((+h || T.YARD) / s) * s; return Math.min(b, Math.max(a, n)); }
+  function setYard(st, d) {      // 12-15 마당 높이 d = +1 / −1 칸(0.25배). 장식·밭 자리는 % 라 그대로 따라 줄고 늚
+    const n = clampY(st.yh + d * T.YARD_STEP); if (n === st.yh) return [false, `마당 높이는 폭의 ${d > 0 ? T.YARD_H[1] : T.YARD_H[0]}배까지예요.`];
+    st.yh = n; return [true, `마당 높이: 폭의 ${n}배`];
+  }
   function zoomField(st, z) { const n = clampS(z); if (n === st.fz) return [false, '']; st.fz = n; return [true, '']; }
   function resize(st, id, s) { const d = st.decos.find(q => q.id === id); if (!d) return [false, '']; const n = clampS(s); if (n === d.s) return [false, '']; d.s = n; return [true, '']; }
   function del(st, id) { const i = st.decos.findIndex(q => q.id === id); if (i < 0) return [false, '']; const [d] = st.decos.splice(i, 1); return [true, `${jo(T.DECOR[d.k].name, '을', '를')} 뺐어요.`]; }
@@ -2571,7 +2577,7 @@ const FARM_RULES = (() => {
     const idx = active(st), n = idx.filter(i => ripe(st.cells[i])).length, g = idx.filter(i => st.cells[i] && !ripe(st.cells[i])).length;
     return `💰 ${st.coins}코인 · 레벨 ${level(st)}${n ? ` · 거둘 작물 ${n}칸` : g ? ` · 자라는 칸 ${g}` : ''}`;
   }
-  return { fresh, load, catchUp, level, dims, active, ripe, pct, wet, weather, nextWeather, tap, plant, water, bug, harvest, isGold, buySeed, itemOf, invKeys, sell, expand, buyDecor, put, move, moveField, zoomField, resize, del, clampP, clampS, clampF, summary, rnd, jo, dayKey, dayNum, bugP, STEP,
+  return { fresh, load, catchUp, level, dims, active, ripe, pct, wet, weather, nextWeather, tap, plant, water, bug, harvest, isGold, buySeed, itemOf, invKeys, sell, expand, buyDecor, put, move, moveField, zoomField, setYard, clampY, resize, del, clampP, clampS, clampF, summary, rnd, jo, dayKey, dayNum, bugP, STEP,
     night, hot, streakInfo, streakReward, claimStreak, toggleSnd, ripeCells, dryCells, harvestAll, waterAll, sellAll };
 })();
 /* 12-08 농장 재미 규칙(화면 없음): 오늘의 주문·동물 생산·업적 — 표 = FARM_DATA(data.js), 바탕 규칙 = FARM_RULES(rules.js).
@@ -2639,6 +2645,186 @@ const FARM_SEASON = (() => {
   const limitTxt = k => { const D = T.DECOR[k]; return D && D.m ? `${D.m.join('·')}월 한정` : ''; };
   return { month, season, info, inShop, limitTxt };
 })();
+/* 농장 그림(12-15 사용자 "아이콘 새로 만들어 줘, 동물은 정면 보고 귀엽게") — jy diary·BONA DIARY 공통, 이모지 대신 쓰는 SVG.
+   FARM_ART.svg(key) = <svg viewBox 0 0 64 64> 문자열(크기는 CSS 가 1em 으로). 선 색 하나(O)·굵기 2 로 모두 같은 그림체.
+   빠진 그림이 있으면 build-farm.js 검사가 멈춤(작물·장식·생산물 + seed·sprout·tree·bug). */
+const FARM_ART = (() => {
+  const O = '#4a3b36', sw = 'stroke="' + O + '" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"';
+  const eye = (x, y, r = 2.6) => `<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r * 1.2}" fill="${O}"/><circle cx="${x + r * .35}" cy="${y - r * .45}" r="${r * .38}" fill="#fff"/>`;
+  const eyes = (y, dx, r) => eye(32 - dx, y, r) + eye(32 + dx, y, r);
+  const blush = (y, dx, c = '#ff8fa8') => `<ellipse cx="${32 - dx}" cy="${y}" rx="3.4" ry="2.1" fill="${c}" opacity=".65"/><ellipse cx="${32 + dx}" cy="${y}" rx="3.4" ry="2.1" fill="${c}" opacity=".65"/>`;
+  /* 겉선만 있는 뭉게 모양: 선 있는 원들을 먼저, 같은 원을 선 없이 위에 → 안쪽 선이 안 보임 */
+  const puff = (pts, fill) => `<g ${sw} fill="${fill}">${pts.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}"/>`).join('')}</g><g fill="${fill}">${pts.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r - 1}"/>`).join('')}</g>`;
+
+  const A = {
+    hen: `<g ${sw}>
+      <path d="M26 57v4M22 61h8M38 57v4M34 61h8" stroke="#E8902A" fill="none"/>
+      <path d="M24 20q-2-8 5-7q3-6 7 0q7-2 5 7z" fill="#EF4D4D"/>
+      <ellipse cx="32" cy="38" rx="20" ry="19.5" fill="#FFFAF2"/>
+      <path d="M12.5 37q-6 5-1 12q5-1 5-8z" fill="#F1E4D2"/><path d="M51.5 37q6 5 1 12q-5-1-5-8z" fill="#F1E4D2"/>
+      <path d="M28.5 37.5h7l-3.5 4.6z" fill="#FFB23E"/><path d="M30.6 42.6q-1.6 4.6 1.4 5.6q3-1 1.4-5.6" fill="#EF4D4D"/></g>
+      ${eyes(32.5, 8)}${blush(39, 13)}`,
+    cow: `<g ${sw}>
+      <path d="M21 17q-6-7 0-10q1 5 4.5 7z" fill="#F3E2B8"/><path d="M43 17q6-7 0-10q-1 5-4.5 7z" fill="#F3E2B8"/>
+      <ellipse cx="10.5" cy="27" rx="7.5" ry="4.2" transform="rotate(-18 10.5 27)" fill="#fff"/><ellipse cx="53.5" cy="27" rx="7.5" ry="4.2" transform="rotate(18 53.5 27)" fill="#fff"/>
+      <ellipse cx="32" cy="31" rx="18.5" ry="17" fill="#fff"/></g>
+      <path d="M17 26q3-9 11-8q-1 6-6 9q-4 1-5-1z" fill="${O}"/><path d="M44 16q6 2 6.5 8q-4 1-6-2q-2-3-.5-6z" fill="${O}"/>
+      <ellipse cx="9.5" cy="27.4" rx="4" ry="2" transform="rotate(-18 9.5 27.4)" fill="#FFC2CF"/><ellipse cx="54.5" cy="27.4" rx="4" ry="2" transform="rotate(18 54.5 27.4)" fill="#FFC2CF"/>
+      <g ${sw}><ellipse cx="32" cy="45" rx="15.5" ry="10.5" fill="#FFC2CF"/></g>
+      <ellipse cx="26" cy="45" rx="2.2" ry="3" fill="${O}"/><ellipse cx="38" cy="45" rx="2.2" ry="3" fill="${O}"/>
+      ${eyes(31.5, 7.5)}${blush(36.5, 13)}`,
+    pig: `<g ${sw}>
+      <path d="M14 22l1-14 11 8z" fill="#FFB0C2"/><path d="M50 22l-1-14-11 8z" fill="#FFB0C2"/>
+      <ellipse cx="32" cy="35" rx="20" ry="18" fill="#FFC9D5"/>
+      <ellipse cx="32" cy="42" rx="8.5" ry="6.2" fill="#FF9FB6"/></g>
+      <ellipse cx="29" cy="42" rx="1.6" ry="2.4" fill="${O}"/><ellipse cx="35" cy="42" rx="1.6" ry="2.4" fill="${O}"/>
+      ${eyes(32, 8.5)}${blush(41, 14, '#FF6F92')}`,
+    sheep: `${puff([[20, 17, 8], [32, 13, 8], [44, 17, 8], [51, 27, 8], [51, 39, 8], [44, 49, 8], [32, 53, 8], [20, 49, 8], [13, 39, 8], [13, 27, 8], [32, 33, 19]], '#fff')}
+      <g ${sw}><ellipse cx="13" cy="36" rx="6.5" ry="3.6" transform="rotate(-25 13 36)" fill="#E9CDB2"/><ellipse cx="51" cy="36" rx="6.5" ry="3.6" transform="rotate(25 51 36)" fill="#E9CDB2"/>
+      <ellipse cx="32" cy="37" rx="12" ry="13.5" fill="#F6DFC8"/></g>
+      ${puff([[26.5, 25, 5], [32, 23, 5.4], [37.5, 25, 5]], '#fff')}
+      ${eyes(37, 5, 2.2)}<path d="M29.5 44q2.5 2.4 5 0" ${sw} fill="none"/>${blush(42, 8.5)}`,
+    dog: `<g ${sw}>
+      <ellipse cx="32" cy="34" rx="18.5" ry="17.5" fill="#E8B77D"/>
+      <path d="M19 18q-11 1-11 15q1 7 7 6q3-9 6-19z" fill="#8A5A3C"/><path d="M45 18q11 1 11 15q-1 7-7 6q-3-9-6-19z" fill="#8A5A3C"/>
+      <ellipse cx="32" cy="42" rx="9.5" ry="7.5" fill="#FFF3E2"/>
+      <path d="M29.6 46q2.4 6.5 4.8 0" fill="#FF7F93"/>
+      <path d="M32 40.5v3.4M27.6 44q4.4 3.4 4.4 0q0 3.4 4.4 0" fill="none"/></g>
+      <ellipse cx="32" cy="38.6" rx="3.6" ry="2.6" fill="${O}"/><circle cx="33" cy="37.8" r=".9" fill="#fff"/>
+      ${eyes(31, 8.5)}${blush(39, 14)}`,
+    cat: `<g ${sw}>
+      <path d="M13 28l1-20 14 10z" fill="#F7B267"/><path d="M51 28l-1-20-14 10z" fill="#F7B267"/>
+      <ellipse cx="32" cy="36" rx="20" ry="16.5" fill="#F7B267"/></g>
+      <path d="M16.5 23l.6-10 6.5 5z" fill="#FFC2CF"/><path d="M47.5 23l-.6-10-6.5 5z" fill="#FFC2CF"/>
+      <path d="M32 22v5M27 23l1.4 4M37 23l-1.4 4" stroke="#D9822B" stroke-width="2.2" stroke-linecap="round"/>
+      <g ${sw}><ellipse cx="32" cy="43" rx="8.5" ry="5.6" fill="#FFF3E2"/>
+      <path d="M30 39.4h4l-2 2.6z" fill="#FF8FA8"/><path d="M32 42q-1.6 3-4 1.4M32 42q1.6 3 4 1.4" fill="none"/>
+      <path d="M21 40l-10-2M21 43.5l-9.5 1.4M43 40l10-2M43 43.5l9.5 1.4" stroke-width="1.4" fill="none"/></g>
+      ${eyes(34, 8.5)}${blush(40.5, 14.5)}`,
+    scare: `<g ${sw}>
+      <path d="M32 34v29" stroke="#8A5A3C" stroke-width="4"/><path d="M5 41h54" stroke="#8A5A3C" stroke-width="4"/>
+      <path d="M6 37l-4-2M6 41H1M6 45l-4 2M58 37l4-2M58 41h5M58 45l4 2" stroke="#E7B93E" stroke-width="2.2"/>
+      <path d="M21 35h22l5 4v6l-6 1v11H22V46l-6-1v-6z" fill="#E2574C"/>
+      <path d="M27 35v22M37 35v22M21 45h22" stroke="#B8362E" stroke-width="1.6"/>
+      <rect x="34" y="47" width="6" height="6" fill="#6DB5E8" stroke-width="1.6"/>
+      <circle cx="32" cy="26" r="11.5" fill="#EFD8A6"/>
+      <ellipse cx="32" cy="16.5" rx="17" ry="4.2" fill="#D9A74A"/><path d="M22 16.5q0-12 10-12t10 12z" fill="#E6BC5E"/>
+      <path d="M22.4 13.6q9.6 2.4 19.2 0" stroke="#E2574C" stroke-width="3"/>
+      <path d="M25.6 30q6.4 5.4 12.8 0" fill="none"/><path d="M27.6 30.6v2.6M32 32.2v2.6M36.4 30.6v2.6" stroke-width="1.4"/></g>
+      <circle cx="27.4" cy="25" r="2.4" fill="${O}"/><circle cx="36.6" cy="25" r="2.4" fill="${O}"/>${blush(29, 9)}`,
+    egg: `<g ${sw}><ellipse cx="32" cy="35" rx="15" ry="19" fill="#FFF4E0"/></g><ellipse cx="26" cy="27" rx="3" ry="5" transform="rotate(20 26 27)" fill="#fff"/>
+      ${eyes(36, 5, 1.9)}${blush(41, 8.5)}`,
+    milk: `<g ${sw}>
+      <path d="M24 15h16v6l5 6v28q0 4-4 4H23q-4 0-4-4V27l5-6z" fill="#fff"/>
+      <rect x="22.5" y="7.5" width="19" height="8" rx="2" fill="#4AA3E8"/>
+      <rect x="19" y="34" width="26" height="14" fill="#CFE8FF"/></g>
+      <path d="M23 37q3-1 4 2q-1 3-4 2zM38 43q4-2 5 1q-2 3-5 1z" fill="${O}"/>`,
+    wool: `<g ${sw}><path d="M46 46q9 4 14-3" fill="none"/>
+      <circle cx="32" cy="34" r="19" fill="#F7A1C4"/>
+      <path d="M17 25q14 3 22-11M14 36q18 0 30-18M17 46q20-2 33-20M25 52q16-6 26-18" stroke="#D9709A" stroke-width="1.8" fill="none"/></g>`,
+  };
+  const leaf = (x, y, rx, ry, rot, c = '#6CC04A') => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" transform="rotate(${rot} ${x} ${y})" fill="${c}"/>`;
+  const canopy = (c, pts) => puff(pts || [[22, 26, 11], [32, 19, 12], [42, 26, 11], [24, 36, 11], [40, 36, 11], [32, 32, 13]], c);
+  Object.assign(A, {
+    /* 작물 */
+    lettuce: `<g ${sw}><path d="M9 40q-3-15 10-21q4-10 13-9q9-1 13 9q13 6 10 21q-4 15-23 15T9 40z" fill="#7CC85A"/>
+      <path d="M20 44q-3-14 12-22q15 8 12 22q-3 9-12 9t-12-9z" fill="#B8E68C"/><path d="M32 27v24M32 38l-6-5M32 44l6-5" stroke="#5A9E44" stroke-width="1.6" fill="none"/></g>`,
+    berry: `<g ${sw}><path d="M32 59Q11 45 11 29q0-11 21-11t21 11q0 16-21 30z" fill="#EF4D5A"/>
+      <path d="M32 19l-11-3 5 6-9 2 9 3M32 19l11-3-5 6 9 2-9 3" fill="#5FB84A"/><path d="M32 20q0-8 3-12" fill="none"/></g>
+      ${[[24, 30], [32, 28], [40, 30], [21, 39], [29, 38], [37, 38], [44, 39], [27, 47], [35, 47], [31, 54]].map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="1.3" ry="1.9" fill="#FFE08A"/>`).join('')}
+      <ellipse cx="20" cy="28" rx="2.4" ry="4" transform="rotate(30 20 28)" fill="#fff" opacity=".55"/>`,
+    potato: `<g ${sw}><path d="M12 37q-2-15 14-19q18-5 25 8q7 15-9 21Q20 53 12 37z" fill="#D9A66B"/></g>
+      ${[[22, 30], [36, 26], [42, 38], [27, 42], [33, 35]].map(([x, y]) => `<path d="M${x - 1.6} ${y}q1.6-1.6 3.2 0" stroke="#9A6A3C" stroke-width="1.6" fill="none" stroke-linecap="round"/>`).join('')}
+      <ellipse cx="20" cy="27" rx="3" ry="1.8" transform="rotate(-25 20 27)" fill="#fff" opacity=".45"/>`,
+    carrot: `<g ${sw}>${leaf(24, 13, 4, 9, -30, '#5FB84A')}${leaf(32, 10, 4, 10, 0, '#6CC04A')}${leaf(40, 13, 4, 9, 30, '#5FB84A')}
+      <path d="M20 22q12-7 24 0q-3 20-12 39q-9-19-12-39z" fill="#FF8A2B"/><path d="M24 31h6M33 39h6M26 47h5" stroke="#D9641A" stroke-width="1.8" fill="none"/></g>`,
+    corn: `<g ${sw}><path d="M22 52q-4-26 10-44q14 18 10 44z" fill="#FFD23E"/>
+      <path d="M26 20h12M24 28h16M23 36h18M23 44h18M32 9v43M27 15v37M37 15v37" stroke="#E0A91E" stroke-width="1.4" fill="none"/>
+      <path d="M17 61q-7-20 4-32q3 18 11 32z" fill="#7CC35A"/><path d="M47 61q7-20-4-32q-3 18-11 32z" fill="#6CB34A"/></g>`,
+    melon: `<g ${sw}><path d="M5 25h54q0 28-27 28T5 25z" fill="#4FAE4A"/><path d="M10 25h44q-1 22-22 22T10 25z" fill="#F1F6E4" stroke-width="1.4"/>
+      <path d="M13 25h38q-2 18-19 18T13 25z" fill="#FF5A6A" stroke-width="1.4"/></g>
+      ${[[22, 30], [32, 33], [42, 30], [27, 37], [37, 37]].map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="1.4" ry="2.2" fill="${O}"/>`).join('')}
+      <path d="M12 31q2 6 6 9" stroke="#2F7D33" stroke-width="2" fill="none" stroke-linecap="round" opacity=".5"/>`,
+    pumpkin: `<g ${sw}><path d="M32 18q-1-8 5-11" stroke="#7A4E2C" stroke-width="3.4" fill="none"/>${leaf(42, 14, 6, 3.4, -20, '#6CC04A')}
+      <ellipse cx="20" cy="38" rx="13" ry="17" fill="#F28A24"/><ellipse cx="44" cy="38" rx="13" ry="17" fill="#F28A24"/><ellipse cx="32" cy="38" rx="11" ry="18.5" fill="#FF9F3A"/></g>
+      <ellipse cx="27" cy="29" rx="2" ry="4" fill="#fff" opacity=".4"/>`,
+    grape: `<g ${sw}><path d="M32 16q0-7 5-10" fill="none" stroke="#7A4E2C" stroke-width="3"/>${leaf(22, 13, 8, 4.5, 20, '#6CC04A')}
+      ${[[22, 24], [32, 23], [42, 24], [17, 33], [27, 33], [37, 33], [47, 33], [22, 42], [32, 42], [42, 42], [27, 51], [37, 51], [32, 59]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="6" fill="#9B6BD6"/>`).join('')}</g>
+      ${[[20, 22], [30, 21], [40, 22], [25, 31], [35, 31], [30, 40]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.4" fill="#fff" opacity=".6"/>`).join('')}`,
+    apple: `<g ${sw}><path d="M32 21q-1-8 4-13" stroke="#7A4E2C" stroke-width="3" fill="none"/>${leaf(42, 13, 7, 3.6, -25, '#6CC04A')}
+      <path d="M32 22q-11-7-19 2q-8 11 0 24q8 13 19 6q11 7 19-6q8-13 0-24q-8-9-19-2z" fill="#EF4D4D"/></g>
+      <ellipse cx="21" cy="31" rx="3" ry="5.5" transform="rotate(25 21 31)" fill="#fff" opacity=".5"/>`,
+    /* 자라는 단계·벌레 */
+    seed: `<g ${sw}><ellipse cx="24" cy="38" rx="10" ry="13" transform="rotate(-25 24 38)" fill="#F1D29A"/><ellipse cx="41" cy="36" rx="10" ry="13" transform="rotate(20 41 36)" fill="#E8BE78"/>
+      <path d="M23 30q-3 7 1 15M41 28q3 7-1 15" stroke="#B98A4A" stroke-width="1.6" fill="none"/></g>`,      // 12-15 칸이 흙색이라 둔덕 없이 밝은 콩 두 알
+    sprout: `<g ${sw}><path d="M32 58V30" fill="none" stroke="#4E9A3A" stroke-width="3.4"/><path d="M32 34q-17 3-21-12q16-3 21 12z" fill="#8BD16A"/><path d="M32 29q15 0 20-14q-16-3-20 14z" fill="#A6DD7E"/></g>`,
+    tree: `<g ${sw}><path d="M27 62l2-22h6l2 22z" fill="#9A6A45"/></g>${canopy('#6CC04A')}<circle cx="24" cy="22" r="3" fill="#fff" opacity=".3"/>`,
+    bug: `<g ${sw}>${[[14, 40, 7], [24, 38, 8], [35, 38, 8]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#8BD16A"/>`).join('')}<circle cx="47" cy="34" r="10" fill="#A6DD7E"/>
+      <path d="M43 25l-3-8M51 25l3-8" fill="none"/><circle cx="40" cy="16" r="2" fill="#FF8FA8"/><circle cx="54" cy="16" r="2" fill="#FF8FA8"/>
+      <path d="M44 40q3 3 6 0" fill="none"/></g>${eye(43.5, 33, 2)}${eye(51, 33, 2)}`,
+    /* 장식: 자연 */
+    flower: `<g ${sw}><path d="M32 58V34" stroke="#4E9A3A" stroke-width="3" fill="none"/><path d="M32 52q-12-2-14-14q12 0 14 14zM32 48q10-2 13-12q-11 0-13 12z" fill="#7CC85A"/>
+      <path d="M21 14l5.5 6L32 11l5.5 9 5.5-6v13q0 10-11 10T21 27z" fill="#FF7BA8"/></g><ellipse cx="26" cy="24" rx="2" ry="4" fill="#fff" opacity=".45"/>`,
+    mush: `<g ${sw}><path d="M24 36h16l2 18q0 4-10 4t-10-4z" fill="#FFF3E2"/><path d="M8 36q0-24 24-24t24 24q-24 6-48 0z" fill="#EF4D4D"/></g>
+      <circle cx="22" cy="24" r="3.6" fill="#fff"/><circle cx="36" cy="19" r="3" fill="#fff"/><circle cx="45" cy="29" r="3.4" fill="#fff"/><circle cx="31" cy="31" r="2.4" fill="#fff"/>`,
+    sunflower: `<g ${sw}><path d="M32 62V36" stroke="#4E9A3A" stroke-width="3" fill="none"/><path d="M32 54q-12 0-15-10q12-1 15 10z" fill="#7CC85A"/></g>
+      ${puff([[32, 9, 6], [44, 13, 6], [50, 24, 6], [46, 35, 6], [36, 41, 6], [24, 39, 6], [15, 31, 6], [15, 18, 6], [22, 10, 6], [32, 25, 13]], '#FFCF33')}
+      <g ${sw}><circle cx="32" cy="25" r="9" fill="#8A5A3C"/></g><circle cx="29" cy="22" r="1.4" fill="#C9935F"/><circle cx="35" cy="26" r="1.4" fill="#C9935F"/><circle cx="30" cy="29" r="1.4" fill="#C9935F"/>`,
+    rose: `<g ${sw}><path d="M32 62V36" stroke="#4E9A3A" stroke-width="3" fill="none"/><path d="M32 52q-12-1-14-11q12 0 14 11zM32 46q11-1 13-10q-11 0-13 10z" fill="#7CC85A"/>
+      <circle cx="32" cy="22" r="15" fill="#E8394E"/><path d="M32 22q-7 0-6-6q2-5 8-4q7 2 6 9q-2 9-12 9q-10-1-11-11M34 17q-4 1-3 5" fill="none" stroke="#A11F35" stroke-width="1.8"/></g>`,
+    cactus: `<g ${sw}><path d="M18 50h28l-3 12H21z" fill="#E0884C"/>
+      <path d="M25 50V20q0-8 7-8t7 8v30z" fill="#5FB06A"/><path d="M25 38h-6q-5 0-5-5v-9q0-4 4-4t4 4v7h3M39 32h6q5 0 5-5v-6q0-4-4-4t-4 4v4h-3" fill="#5FB06A"/>
+      <path d="M32 17v29" stroke="#3E8A4C" stroke-width="1.6"/><circle cx="32" cy="11" r="4" fill="#FF7BA8"/></g>`,
+    pine: `<g ${sw}><path d="M28 62v-8h8v8z" fill="#9A6A45"/><path d="M32 30L12 56h40z" fill="#3E9A5C"/><path d="M32 18L16 42h32z" fill="#4FAE6A"/><path d="M32 5L20 28h24z" fill="#5FBE78"/></g>`,
+    sakura: `<g ${sw}><path d="M27 62l2-22h6l2 22z" fill="#9A6A45"/></g>${canopy('#FFC2D6')}
+      ${[[22, 22], [38, 17], [44, 30], [28, 34], [34, 26]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.2" fill="#FF7BA8"/>`).join('')}`,
+    xmas: `<g ${sw}><path d="M28 62v-8h8v8z" fill="#9A6A45"/><path d="M32 30L11 56h42z" fill="#3E9A5C"/><path d="M32 19L15 42h34z" fill="#4FAE6A"/><path d="M32 9L20 29h24z" fill="#5FBE78"/>
+      <path d="M32 2l2.4 5 5.4.6-4 3.6 1 5.4-4.8-2.6-4.8 2.6 1-5.4-4-3.6 5.4-.6z" fill="#FFD23E"/></g>
+      ${[[27, 24, '#EF4D4D'], [37, 34, '#4AA3E8'], [24, 46, '#FFD23E'], [41, 50, '#EF4D4D'], [31, 40, '#FF7BA8']].map(([x, y, c]) => `<circle cx="${x}" cy="${y}" r="2.6" fill="${c}" stroke="${O}" stroke-width="1.2"/>`).join('')}`,
+    /* 장식: 건물 */
+    house: `<g ${sw}><path d="M42 12h7v14h-7z" fill="#C0705A"/><path d="M12 32h40v26H12z" fill="#FFE9C7"/><path d="M6 34L32 10l26 24z" fill="#EF5B4D"/>
+      <path d="M26 58V43q0-4 4-4h4q4 0 4 4v15z" fill="#A86A45"/><rect x="15" y="39" width="8" height="8" rx="1" fill="#FFE48A"/><rect x="41" y="39" width="8" height="8" rx="1" fill="#FFE48A"/>
+      <path d="M8 58h48" fill="none"/></g><circle cx="35" cy="49" r="1.2" fill="${O}"/>
+      ${puff([[8, 54, 5], [14, 55, 4]], '#6CC04A')}${puff([[54, 54, 5], [49, 55, 4]], '#6CC04A')}`,
+    cottage: `<g ${sw}><path d="M14 32h36v24H14z" fill="#FFF3E2"/><path d="M8 34L32 14l24 20z" fill="#4AA3E8"/>
+      <path d="M27 56V44q0-3 3-3h4q3 0 3 3v12z" fill="#C98B4F"/><rect x="17" y="40" width="7" height="7" rx="1" fill="#FFE48A"/><rect x="40" y="40" width="7" height="7" rx="1" fill="#FFE48A"/></g>`,
+    tent: `<g ${sw}><path d="M32 10L6 54h52z" fill="#FF9F3A"/><path d="M32 10l-8 44h16z" fill="#FFC56A"/><path d="M32 30l-6 24h12z" fill="#5A4038"/>
+      <path d="M32 10V4l7 3-7 3" fill="#EF4D4D"/><path d="M2 56h60" fill="none"/></g>`,
+    hut: `<g ${sw}><path d="M8 30l10-16h28l10 16v28H8z" fill="#D9473E"/><path d="M8 30l10-16h28l10 16" fill="none"/><path d="M4 32l14-20h28l14 20" fill="none" stroke-width="3.4" stroke="#fff"/>
+      <path d="M22 58V38h20v20z" fill="#fff"/><path d="M22 38l20 20M42 38L22 58" stroke="#D9473E" stroke-width="2.4"/><rect x="27" y="21" width="10" height="9" fill="#FFE48A"/></g>`,
+    fountain: `<g ${sw}><path d="M32 22q-10 2-12 12M32 22q10 2 12 12" stroke="#4AA3E8" stroke-width="2.6" fill="none"/><path d="M32 22V8" stroke="#4AA3E8" stroke-width="2.6"/>
+      <path d="M24 26h16q0 6-8 6t-8-6z" fill="#C8D2DC"/><path d="M30 32h4v12h-4z" fill="#C8D2DC"/>
+      <path d="M8 44h48q0 14-24 14T8 44z" fill="#C8D2DC"/><path d="M12 44h40q-2 6-20 6t-20-6z" fill="#7CC4F2"/></g>
+      <circle cx="32" cy="7" r="2.2" fill="#7CC4F2"/><circle cx="18" cy="38" r="1.8" fill="#7CC4F2"/><circle cx="46" cy="38" r="1.8" fill="#7CC4F2"/>`,
+    castle: `<g ${sw}><path d="M14 28h36v30H14z" fill="#E6E0F5"/><path d="M6 20h12v38H6zM46 20h12v38H46z" fill="#D6CDEE"/>
+      <path d="M6 20v-6h3v3h3v-3h3v3h3v-3M46 20v-6h3v3h3v-3h3v3h3v-3" fill="none"/><path d="M6 20l6-12 6 12zM46 20l6-12 6 12z" fill="#9B6BD6"/>
+      <path d="M12 8V2l6 2-6 2M52 8V2l6 2-6 2" fill="#EF4D4D"/><path d="M14 28v-5h4v3h4v-3h4v3h4v-3h4v3h4v-3h4v3h4v-3h4v5" fill="none"/>
+      <path d="M25 58V46q0-7 7-7t7 7v12z" fill="#8A5A3C"/><rect x="9.5" y="30" width="5" height="7" rx="2.5" fill="#FFE48A"/><rect x="49.5" y="30" width="5" height="7" rx="2.5" fill="#FFE48A"/><rect x="29.5" y="30" width="5" height="6" rx="2.5" fill="#FFE48A"/></g>`,
+    /* 장식: 소품 */
+    path: `<g ${sw}><path d="M8 46q0-10 12-10q11 0 11 8q0 9-12 9Q8 53 8 46z" fill="#BDB6AE"/><path d="M33 30q0-8 10-8q10 0 10 7q0 8-10 8q-10 0-10-7z" fill="#CFC9C1"/><path d="M36 50q0-6 8-6t8 5q0 6-8 6t-8-5z" fill="#BDB6AE"/></g>
+      <ellipse cx="16" cy="42" rx="3.4" ry="1.6" fill="#fff" opacity=".5"/><ellipse cx="40" cy="27" rx="3" ry="1.4" fill="#fff" opacity=".5"/>`,
+    fence: `<g ${sw}><path d="M4 26h56v6H4zM4 42h56v6H4z" fill="#D9A066"/>${[8, 24, 40, 56].map(x => `<path d="M${x - 5} 58V18l5-7 5 7v40z" fill="#E8B77D"/>`).join('')}</g>`,
+    balloon: `<g ${sw}><path d="M32 46q2 8-2 16" fill="none"/><ellipse cx="32" cy="24" rx="15" ry="18" fill="#EF4D5A"/><path d="M29 42h6l-3 4z" fill="#EF4D5A"/></g>
+      <ellipse cx="25" cy="17" rx="3" ry="5.4" transform="rotate(20 25 17)" fill="#fff" opacity=".55"/>`,
+    mailbox: `<g ${sw}><path d="M29 38h6v24h-6z" fill="#9A6A45"/><path d="M12 38V24q0-10 10-10h20q10 0 10 10v14z" fill="#4AA3E8"/><path d="M12 24q0-10 10-10t10 10v14" fill="#7CC4F2"/>
+      <path d="M50 28V14h8v6h-8" fill="#EF4D4D"/></g>`,
+    lantern: `<g ${sw}><path d="M32 2v6" fill="none"/><rect x="24" y="8" width="16" height="5" rx="1.6" fill="#FFCF33"/><ellipse cx="32" cy="31" rx="16" ry="19" fill="#EF4D4D"/>
+      <path d="M32 12v38M22 15q-5 16 0 32M42 15q5 16 0 32" stroke="#B8362E" stroke-width="1.8" fill="none"/><rect x="24" y="48" width="16" height="5" rx="1.6" fill="#FFCF33"/><path d="M32 53v9M29 62h6" stroke="#FFCF33" stroke-width="2.4"/></g>`,
+    chair: `<g ${sw}><path d="M16 6h32v28H16z" fill="#E8B77D"/><path d="M22 12h20M22 20h20M22 28h20" stroke="#C98B4F" stroke-width="2"/>
+      <path d="M12 34h40v7H12z" fill="#D9A066"/><path d="M15 41v20M49 41v20M21 41v14M43 41v14" stroke="#9A6A45" stroke-width="3.4"/></g>`,
+    tractor: `<g ${sw}><path d="M10 40V26h18l4-14h14v28z" fill="#4FAE4A"/><path d="M33 16h10v11H31z" fill="#BFE6FF"/><path d="M46 40h10v-9h-10z" fill="#4FAE4A"/><path d="M50 31v-9" stroke-width="3"/>
+      <circle cx="40" cy="46" r="12" fill="#5A4038"/><circle cx="40" cy="46" r="5" fill="#FFD23E"/><circle cx="14" cy="50" r="8" fill="#5A4038"/><circle cx="14" cy="50" r="3.4" fill="#FFD23E"/></g>`,
+    snowman: `<g ${sw}><circle cx="32" cy="45" r="16" fill="#fff"/><circle cx="32" cy="22" r="12" fill="#fff"/><path d="M20 32q12 6 24 0v5q-12 6-24 0z" fill="#EF4D4D"/><path d="M38 34l4 10 4-2-3-9z" fill="#EF4D4D"/>
+      <path d="M21 12h22v-2H21zM24 10V0h16v10" fill="${O}"/><path d="M32 24l9 2-9 2z" fill="#FF8A2B"/></g>
+      ${eyes(20, 4.6, 1.9)}${blush(26, 7.5)}<circle cx="32" cy="43" r="1.8" fill="${O}"/><circle cx="32" cy="51" r="1.8" fill="${O}"/>`,
+    jack: `<g ${sw}><path d="M32 18q-1-8 5-11" stroke="#7A4E2C" stroke-width="3.4" fill="none"/>
+      <ellipse cx="20" cy="38" rx="13" ry="17" fill="#F28A24"/><ellipse cx="44" cy="38" rx="13" ry="17" fill="#F28A24"/><ellipse cx="32" cy="38" rx="11" ry="18.5" fill="#FF9F3A"/>
+      <path d="M20 30l6 5h-8zM44 30l-6 5h8zM18 44q14 10 28 0l-4 1-2 3-3-3-4 3-3-3-3 3-2-3z" fill="#FFE04A"/></g>`,
+  });
+  for (const k in A) A[k] = A[k].replace(/>\s+</g, '><').trim();      // 줄바꿈 공백 빼기(글자로 안 남게)
+  const svg = (k, cls = '') => A[k] ? `<svg class="fmsvg fa-${k}${cls ? ' ' + cls : ''}" viewBox="0 0 64 64" aria-hidden="true" focusable="false">${A[k]}</svg>` : '';
+  return { A, svg, has: k => !!A[k] };
+})();
 /* 농장 화면·키보드·CSS — 규칙 = FARM_RULES(rules.js), 표 = FARM_DATA(data.js).
    앱이 할 일: st = FARM.load(저장값, now) → FARM.catchUp(st, now) → 화면에 FARM.html(st, now).
    단추는 data-act="farm" data-v="…" data-x="…" — 앱이 FARM.act(st, v, now, x) 를 부르고(참이면 저장) 다시 그린 뒤 FARM.focusSel(v, x) 로 포커스.
@@ -2646,12 +2832,15 @@ const FARM_SEASON = (() => {
    탭(밭·가게·창고·꾸미기)·고른 씨앗·놓을 장식(pick)·고른 장식(item)은 저장하지 않는 화면 상태(U).
    꾸미기(12-02 자유 배치): 마당 위 장식 = 가운데 점 x%·y%. 끌기·화살표·마당 누르기는 코어가 받아 FARM.hooks.act(v, x) 로 앱의 farmAct 를 부름(앱이 hooks.act 를 정함).
    밭 화면에선 장식을 밭 칸 뒤로 그리고 누르기를 받지 않음(pointer-events:none) — 작물을 안 가리고 칸 누르기를 안 가로챔.
-   12-08: 마당 세로 = 폭 × YARD(2) — 꾸밀 자리를 늘림(장식 y% 는 그대로 마당 기준). 동물(닭·소·양)은 밭 화면에서도 단추(data-v anim, 밭 칸 뒤 z 0 이라 칸을 안 가림).
+   12-08: 마당 세로 = 폭 × YARD(2) — 꾸밀 자리를 늘림(12-15 부터 st.yh 로 사용자가 1~2배 고름)(장식 y% 는 그대로 마당 기준). 동물(닭·소·양)은 밭 화면에서도 단추(data-v anim, 밭 칸 뒤 z 0 이라 칸을 안 가림).
    창고 = 작물·황금·동물 생산물 팔기 + 오늘의 주문(quest.js) + 도감(접힘). 머리 줄에 업적 n/8·계절(season.js).
    12-15 퀄리티: 마당 바닥 무늬(계절별) · 작물별 자라는 모습(어린 열매) · 동작 효과(칸 튀기·떠오르는 글·다 큰 칸 반짝임) · [모두 물 주기][모두 거두기] · 창고 [전부 팔기]·오늘의 시세·주문 셋 중 고르기
+   12-15 그림 = art.js(FARM_ART) SVG — 작물·장식·생산물·씨앗·싹·나무·벌레, 동물은 정면 얼굴. pic(k, e) 가 없으면 이모지 e.
    FARM.opt 로 앱마다 켜고 끔(기본 켬): scene = 밤(19~6시 어둡게·불 켜짐), rain = 비 연출, party = 레벨·업적 축하 창(폭죽), streak = 연속 출석 받기, sound = 효과음 단추(머리 줄, 저장 st.snd 기본 꺼짐). */
 const FARM = (() => {
   const T = FARM_DATA, R = FARM_RULES, Q = FARM_QUEST, SN = FARM_SEASON, U = { tab: 'field', sel: '', k: 0, note: '', pick: '', item: '', dg: 'n', party: null, fx: null }, hooks = { act: null }, opt = { scene: true, rain: true, party: true, streak: true, sound: true };
+  /* 12-15 그림 = FARM_ART(art.js) SVG, 없는 것만 이모지(e) */
+  const pic = (k, e) => (typeof FARM_ART !== 'undefined' && FARM_ART.svg(k)) || e || '', ik = k => String(k).replace(/^g:/, '');
   const jo = R.jo, tm = ms => ms >= T.H ? (ms % T.H ? `${Math.floor(ms / T.H)}시간 ${Math.round(ms % T.H / T.M)}분` : `${ms / T.H}시간`) : `${Math.round(ms / T.M)}분`;
   const left = ms => ms <= 0 ? '곧' : ms < T.M ? '1분 안' : tm(Math.ceil(ms / T.M) * T.M);
   const STG = ['심음', '싹', '자람', '다 큼'];
@@ -2661,10 +2850,10 @@ const FARM = (() => {
     if (!p) { const s = U.sel && T.CROPS[U.sel]; return [`<span class="fme fmplus" aria-hidden="true">＋</span><span class="fmt">빈 밭</span>`, 'empty', `${pos} 빈 밭${s ? `, 누르면 ${s.name} 심기` : ''}`]; }
     const C = T.CROPS[p.c], s = stage(p), v = R.pct(p), w = R.wet(p, now), ripe = s === 3;
     /* 12-15 작물별 자라는 모습: 심음 🫘 → 싹 🌱 → 어린 열매(그 작물 그림을 작고 옅게, .young) → 다 큼. 나무는 🌱 → 🌳 → 🌳 + 작은 열매(.fmyb) → 열매 */
-    const em = ripe ? C.e : C.tree ? (s === 2 ? `🌳<span class="fmyb">${C.e}</span>` : ['🌱', '🌳'][s]) : s === 2 ? C.e : ['🫘', '🌱'][s];      // 12-08 나무는 거둔 뒤에도 나무 모양
+    const em = ripe ? pic(p.c, C.e) : C.tree ? (s === 2 ? `${pic('tree', '🌳')}<span class="fmyb">${pic(p.c, C.e)}</span>` : [pic('sprout', '🌱'), pic('tree', '🌳')][s]) : s === 2 ? pic(p.c, C.e) : [pic('seed', '🫘'), pic('sprout', '🌱')][s];      // 12-08 나무는 거둔 뒤에도 나무 모양
     const tag = ripe ? (C.tree ? '열매!' : '수확!') : w ? `<span class="fmi">💧</span>${v}%` : '<span class="fmi">🥀</span>마름';      // 12-04 칸이 좁으면(8×8·좁은 폰) 아이콘(.fmi)은 CSS 로 숨김
     const say = ripe ? (C.tree ? `${C.name} 열매가 열렸어요, 누르면 수확` : `${C.name} 다 컸어요, 누르면 수확`) : w ? `${C.name} ${STG[s]} 자라는 중 ${v}%, 물 있음` : `${C.name} ${STG[s]} 시듦 ${v}%, 물이 말라 멈춤, 누르면 물 주기`;
-    return [`<span class="fme${!ripe && !w ? ' dry' : ''}${s === 2 && !C.tree ? ' young' : ''}" aria-hidden="true">${em}</span>${p.bug ? '<span class="fmbug" aria-hidden="true">🐛</span>' : ''}<span class="fmt">${tag}</span>${ripe ? '' : `<i class="fmbar" style="width:${v}%"></i>`}`,
+    return [`<span class="fme${!ripe && !w ? ' dry' : ''}${s === 2 && !C.tree ? ' young' : ''}" aria-hidden="true">${em}</span>${p.bug ? `<span class="fmbug" aria-hidden="true">${pic('bug', '🐛')}</span>` : ''}<span class="fmt">${tag}</span>${ripe ? '' : `<i class="fmbar" style="width:${v}%"></i>`}`,
       ripe ? 'ripe' : w ? 'grow' : 'dry', `${pos} ${say}${p.bug ? ', 벌레 있음, 누르면 벌레 잡기' : ''}`];
   }
   /* 12-03 머리 줄 높이 고정: 날씨 글은 1분마다 길이가 바뀌고(남은 시간)·비면 한 마디 더 붙어, 한 줄↔두 줄을 오가며 아래 밭을 27px씩 밀고 당겼음
@@ -2693,11 +2882,11 @@ const FARM = (() => {
     const fa = !dm ? `role="group" aria-label="밭 ${r}×${c}. 화살표로 칸을 옮기고 Enter: 빈 칸 심기 · 자라는 칸 물 주기 · 다 큰 칸 수확 · 벌레 잡기"`
       : `id="fmField" data-deco="${FID}" tabindex="0" role="button" aria-label="${fLabel(r, c, st.fx, st.fy, st.fz)}${U.item === FID ? ', 골랐어요' : ''}"`;      // 12-04 밭 자유 배치·크기(장식처럼, 빼기만 없음)
     const decos = st.decos.map(d => { const D = T.DECOR[d.k], cls = `fmdeco${D.big ? ' big' : ''}${D.lit ? ' lit' : ''}${dm && U.item === d.id ? ' on' : ''}`, pos = `--x:${d.x}%;--y:${d.y}%;--s:${d.s || 1}`;      // 화면에선 CSS clamp 로 장식 크기만큼 마당 안에 가둠(폭이 바뀌어도), 크기 = 마당 폭 비례 × 배율. lit = 밤에 불 켜짐(12-15)
-      if (dm) return `<button type="button" class="${cls}" id="fmd-${d.id}" data-deco="${d.id}" data-k="${d.k}" style="${pos}" aria-label="${D.name}, ${szTxt(d.s || 1)}, ${area(d.x, d.y)}${U.item === d.id ? ', 골랐어요' : ''}">${D.e}</button>`;
-      if (Q.prodOf(d)) { const [rd, lb] = animInfo(d, now); return `<button type="button" class="${cls} anim${rd ? ' ready' : ''}" id="fmd-${d.id}" data-act="farm" data-v="anim" data-x="${d.id}" style="${pos}" aria-label="${lb}">${D.e}<span class="fmrd" aria-hidden="true">✨</span></button>`; }      // 12-08 밭 화면에서 동물 누르기 = 생산물 받기(하루 한 번), 받을 수 있으면 ✨
-      return `<span class="${cls}" style="${pos}" aria-hidden="true">${D.e}</span>`; }).join('');
+      if (dm) return `<button type="button" class="${cls}" id="fmd-${d.id}" data-deco="${d.id}" data-k="${d.k}" style="${pos}" aria-label="${D.name}, ${szTxt(d.s || 1)}, ${area(d.x, d.y)}${U.item === d.id ? ', 골랐어요' : ''}">${pic(d.k, D.e)}</button>`;
+      if (Q.prodOf(d)) { const [rd, lb] = animInfo(d, now); return `<button type="button" class="${cls} anim${rd ? ' ready' : ''}" id="fmd-${d.id}" data-act="farm" data-v="anim" data-x="${d.id}" style="${pos}" aria-label="${lb}">${pic(d.k, D.e)}<span class="fmrd" aria-hidden="true">✨</span></button>`; }      // 12-08 밭 화면에서 동물 누르기 = 생산물 받기(하루 한 번), 받을 수 있으면 ✨
+      return `<span class="${cls}" style="${pos}" aria-hidden="true">${pic(d.k, D.e)}</span>`; }).join('');
     const sn = SN.info(now);      // 12-08 계절: 마당 배경색(.fm-계절) + 모서리 그림
-    return `<div class="fmyard ${dm ? 'fmD' : 'fmF'} fm-${sn.k}${sceneCls(now)}${dm && U.pick ? ' picking' : ''}${dm && U.item ? ' sel' : ''}" id="fmYard"><span class="fmse a" aria-hidden="true">${sn.e}</span><span class="fmse b" aria-hidden="true">${sn.e}</span>
+    return `<div class="fmyard ${dm ? 'fmD' : 'fmF'} fm-${sn.k}${sceneCls(now)}${dm && U.pick ? ' picking' : ''}${dm && U.item ? ' sel' : ''}" id="fmYard" style="--yh:${st.yh}"><span class="fmse a" aria-hidden="true">${sn.e}</span><span class="fmse b" aria-hidden="true">${sn.e}</span>
       <div class="fmfield${dm ? ' mv' : ''}${dm && U.item === FID ? ' on' : ''}" ${fa} style="--c:${c};--r:${r};--fx:${st.fx};--fy:${st.fy};--fs:${st.fz}">${cells}</div>${decos}</div>`;
   }
   const FID = '@field', qs = id => id === FID ? '#fmField' : '#fmd-' + id;      // 고른 것 = 장식 id 또는 밭(FID)
@@ -2713,7 +2902,7 @@ const FARM = (() => {
   function seedsHtml(st) {
     const seeds = Object.keys(T.CROPS).filter(k => st.seeds[k] > 0);      // 고른 씨앗을 먼저 정해야 빈 칸 이름에 '누르면 ○○ 심기'가 들어감
     if (U.sel && !(st.seeds[U.sel] > 0)) U.sel = seeds[0] || ''; if (!U.sel && seeds.length) U.sel = seeds[0];
-    return `<div class="fmseeds"><span class="small">심을 씨앗</span>${seeds.length ? seeds.map(k => `<button type="button" class="chip" data-act="farm" data-v="sel" data-x="${k}" aria-pressed="${U.sel === k}">${T.CROPS[k].e} ${T.CROPS[k].name} ${st.seeds[k]}</button>`).join('') : '<span class="small">씨앗이 없어요 → <button type="button" class="fmlink" data-act="farm" data-v="tab" data-x="shop">가게</button></span>'}</div>`;
+    return `<div class="fmseeds"><span class="small">심을 씨앗</span>${seeds.length ? seeds.map(k => `<button type="button" class="chip" data-act="farm" data-v="sel" data-x="${k}" aria-pressed="${U.sel === k}">${pic(k, T.CROPS[k].e)} ${T.CROPS[k].name} ${st.seeds[k]}</button>`).join('') : '<span class="small">씨앗이 없어요 → <button type="button" class="fmlink" data-act="farm" data-v="tab" data-x="shop">가게</button></span>'}</div>`;
   }
   /* 12-15 [모두 물 주기 n][모두 거두기 n] — 줄은 늘 있고(높이 고정, 밭이 안 움직이게) 할 칸이 없으면 단추만 잠김. paint 가 10초마다 수를 고침 */
   function allHtml(st, now) {
@@ -2727,14 +2916,14 @@ const FARM = (() => {
   }
   function field(st, now) {
     const sd = seedsHtml(st);
-    return `${streakHtml(st, now)}${yard(st, now, 'field')}
+    return `${streakHtml(st, now)}${yard(st, now, 'field')}${noteP()}
       ${allHtml(st, now)}
       ${sd}
       <p class="small fmhow">칸 누르기: 빈 칸 = 심기 · 자라는 칸 = 물 주기(8시간 동안 자라요, 마르면 멈춤) · 다 큰 칸 = 수확 · 🐛 = 벌레 잡기 · 마당의 닭·소·양에 ✨가 보이면 눌러서 하루 한 번 받기 · [모두 물 주기]는 마른 칸 전부 · [모두 거두기]는 다 큰 칸 전부(벌레는 잡고 거둬요)</p>`;
   }
   function shop(st) {
     const L = R.level(st), nx = T.SIZES[(st.size || 0) + 1], d = R.dims(st);
-    return `<ul class="fmlist">${Object.entries(T.CROPS).map(([k, C]) => `<li><span class="fmic" aria-hidden="true">${C.e}</span><span class="fmtx"><b>${C.name}</b><span class="small">${C.tree ? `한 번 심으면 계속 · ${tm(C.t)}마다 열매 2개 × ${C.sell}코인 · 씨앗 ${C.seed}코인` : `${tm(C.t)} · 씨앗 ${C.seed}코인 · 거두면 2개 × ${C.sell}코인`}</span></span>
+    return `<ul class="fmlist">${Object.entries(T.CROPS).map(([k, C]) => `<li><span class="fmic" aria-hidden="true">${pic(k, C.e)}</span><span class="fmtx"><b>${C.name}</b><span class="small">${C.tree ? `한 번 심으면 계속 · ${tm(C.t)}마다 열매 2개 × ${C.sell}코인 · 씨앗 ${C.seed}코인` : `${tm(C.t)} · 씨앗 ${C.seed}코인 · 거두면 2개 × ${C.sell}코인`}</span></span>
         ${L >= C.lv ? `<span class="fmbt"><button type="button" class="btn sm" data-act="farm" data-v="buy" data-x="${k}" ${st.coins < C.seed ? 'disabled' : ''}>1개 ${C.seed}</button><button type="button" class="btn ghost sm" data-act="farm" data-v="buy5" data-x="${k}" ${st.coins < C.seed * 5 ? 'disabled' : ''}>5개 ${C.seed * 5}</button></span>` : `<span class="small fmlock">🔒 레벨 ${C.lv}에 열려요</span>`}</li>`).join('')}</ul>
       <div class="fmbox"><b>밭 넓히기</b> <span class="small">지금 ${d.r}×${d.c}칸</span>
         ${nx ? `<button type="button" class="btn sm" data-act="farm" data-v="expand" ${st.coins < nx.cost ? 'disabled' : ''}>${nx.r}×${nx.c}로 넓히기 ${nx.cost}코인</button>` : `<span class="small">가장 넓어요(${d.r}×${d.c})</span>`}</div>
@@ -2744,39 +2933,47 @@ const FARM = (() => {
     const ks = R.invKeys(st), h = R.hot(st, now), os = Q.orders(st, now), nm = c => T.CROPS[c].fruit || T.CROPS[c].name;
     /* 12-15 오늘의 시세(날마다 열린 작물 하나 2배) + [전부 팔기] */
     const tot = ks.reduce((s, k) => s + st.inv[k] * R.itemOf(k, h).sell, 0), HC = T.CROPS[h];
-    const hotRow = HC ? `<div class="fmbox fmhot"><span class="fmtx"><b>📈 오늘의 시세</b><span class="small">${HC.e} ${jo(nm(h), '이', '가')} 오늘만 <b>${T.HOT_X}배</b>(한 개 ${HC.sell * T.HOT_X}코인, 황금은 ${HC.sell * T.GOLD_X * T.HOT_X}). 내일 다른 작물로 바뀌어요.</span></span>
+    const hotRow = HC ? `<div class="fmbox fmhot"><span class="fmtx"><b>📈 오늘의 시세</b><span class="small">${pic(h, HC.e)} ${jo(nm(h), '이', '가')} 오늘만 <b>${T.HOT_X}배</b>(한 개 ${HC.sell * T.HOT_X}코인, 황금은 ${HC.sell * T.GOLD_X * T.HOT_X}). 내일 다른 작물로 바뀌어요.</span></span>
       ${ks.length ? `<span class="fmbt"><button type="button" class="btn sm" data-act="farm" data-v="sellEvery" aria-label="전부 팔기 ${tot}코인">전부 팔기 ${tot}</button></span>` : ''}</div>` : '';
-    const list = ks.length ? `<ul class="fmlist">${ks.map(k => { const I = R.itemOf(k, h); return `<li><span class="fmic${I.gold ? ' fmgold' : ''}" aria-hidden="true">${I.e}</span><span class="fmtx"><b>${I.name} ${st.inv[k]}개</b><span class="small">한 개 ${I.sell}코인${I.hot ? ' <b class="fmlim">📈 오늘 2배</b>' : ''}${I.gold ? ` (황금은 ${T.GOLD_X}배!)` : ''}</span></span>
+    const list = ks.length ? `<ul class="fmlist">${ks.map(k => { const I = R.itemOf(k, h); return `<li><span class="fmic${I.gold ? ' fmgold' : ''}" aria-hidden="true">${pic(ik(k), I.e)}</span><span class="fmtx"><b>${I.name} ${st.inv[k]}개</b><span class="small">한 개 ${I.sell}코인${I.hot ? ' <b class="fmlim">📈 오늘 2배</b>' : ''}${I.gold ? ` (황금은 ${T.GOLD_X}배!)` : ''}</span></span>
         <span class="fmbt"><button type="button" class="btn ghost sm" data-act="farm" data-v="sell1" data-x="${k}" aria-label="${I.name} 1개 팔기">1개 팔기</button><button type="button" class="btn sm" data-act="farm" data-v="sellAll" data-x="${k}" aria-label="${I.name} 모두 팔기 ${I.sell * st.inv[k]}코인">모두 팔기 ${I.sell * st.inv[k]}</button></span></li>`; }).join('')}</ul>`
       : '<p class="small">창고가 비었어요. 다 큰 작물을 거두면 여기 쌓여요.</p>';
     /* 12-08 오늘의 주문(하루 한 번, 안 보내도 벌 없음) → 12-15 후보 셋 중 하나만 보냄 */
     const done = os[0].done;
     const ord = `<div class="fmbox fmorder"><span class="fmtx"><b>📋 오늘의 주문</b><span class="small">${done ? '✅ 오늘 주문을 보냈어요. 내일 새 주문 셋이 와요.' : '셋 중 하나만 골라 보내요. 안 보내도 괜찮아요.'}</span></span>
-      ${done ? '' : `<ul class="fmlist fmords">${os.map(o => { const can = Q.canOrder(st, o); return `<li><span class="fmic" aria-hidden="true">${o.items.map(x => T.CROPS[x.c].e).join('')}</span><span class="fmtx"><span>${o.items.map(x => `${nm(x.c)} ${x.n}개 <span class="small">(창고 ${Math.min(st.inv[x.c] || 0, x.n)}/${x.n})</span>`).join(' · ')}</span><b>${o.reward}코인</b></span>
+      ${done ? '' : `<ul class="fmlist fmords">${os.map(o => { const can = Q.canOrder(st, o); return `<li><span class="fmic" aria-hidden="true">${o.items.map(x => pic(x.c, T.CROPS[x.c].e)).join('')}</span><span class="fmtx"><span>${o.items.map(x => `${nm(x.c)} ${x.n}개 <span class="small">(창고 ${Math.min(st.inv[x.c] || 0, x.n)}/${x.n})</span>`).join(' · ')}</span><b>${o.reward}코인</b></span>
         <span class="fmbt"><button type="button" class="btn sm" data-act="farm" data-v="order" data-x="${o.k}" ${can ? '' : 'disabled'} aria-label="주문 보내기: ${Q.orderText(o)} 주고 ${o.reward}코인 받기${can ? '' : ' (창고에 모자라요)'}">보내기</button></span></li>`; }).join('')}</ul>`}</div>`;
     /* 12-08 도감(접힘): 작물별 거둔 수·황금 수·업적 */
     const A = Q.list(st), dex = `<details class="fmdex"><summary>📖 도감 · 업적 ${Q.count(st)}/${A.length}</summary>
-      <ul class="fmlist fmdexl">${Object.keys(T.CROPS).map(c => { const h = st.stat.h[c] || 0; return `<li class="${h ? '' : 'fmdim'}"><span class="fmic" aria-hidden="true">${h ? T.CROPS[c].e : '❔'}</span><span class="fmtx"><b>${h ? nm(c) : '아직 못 거둠'}</b><span class="small">${h ? `거둔 ${h}개` : `레벨 ${T.CROPS[c].lv}`}</span></span></li>`; }).join('')}</ul>
+      <ul class="fmlist fmdexl">${Object.keys(T.CROPS).map(c => { const h = st.stat.h[c] || 0; return `<li class="${h ? '' : 'fmdim'}"><span class="fmic" aria-hidden="true">${h ? pic(c, T.CROPS[c].e) : '❔'}</span><span class="fmtx"><b>${h ? nm(c) : '아직 못 거둠'}</b><span class="small">${h ? `거둔 ${h}개` : `레벨 ${T.CROPS[c].lv}`}</span></span></li>`; }).join('')}</ul>
       <p class="small fmdexs">✨ 황금 작물 ${st.stat.gold}번 · 🐛 벌레 ${st.stat.bug}마리 · 🥚 동물 생산물 ${st.stat.anim}번 · 📋 주문 ${st.stat.order}번</p>
       <ul class="fmlist" aria-label="업적">${A.map(a => `<li><span class="fmic" aria-hidden="true">${a.done ? '✅' : '⬜'}</span><span class="fmtx"><b>${a.name}</b><span class="small">${a.what} · ${a.done ? `이뤘어요 (+${a.coin}코인)` : `진행 ${a.p}/${a.n} · 보상 ${a.coin}코인`}</span></span></li>`).join('')}</ul></details>`;
     return hotRow + list + ord + dex;
+  }
+  /* 12-15 마당 높이(사용자 조절): 폭의 1~2배를 0.25씩. 꾸미기를 적게 하면 낮춰서 화면을 덜 차지하게. 장식·밭 자리는 % 라 같이 따라감 */
+  function yhRow(st) {
+    const [a, b] = T.YARD_H, h = st.yh;
+    return `<div class="fmbox fmyh"><span>마당 높이 <b>폭의 ${h}배</b></span><span class="fmbt"><button type="button" class="btn ghost sm" data-act="farm" data-v="yh" data-x="-" aria-label="마당 낮게 (지금 폭의 ${h}배)" title="낮게" ${h <= a ? 'disabled' : ''}>−</button><button type="button" class="btn ghost sm" data-act="farm" data-v="yh" data-x="+" aria-label="마당 높게 (지금 폭의 ${h}배)" title="높게" ${h >= b ? 'disabled' : ''}>＋</button></span></div>`;
   }
   function decor(st, now) {
     const fi = U.item === FID, it = !fi && U.item && st.decos.find(d => d.id === U.item); if (!it && !fi) U.item = '';
     const id = fi ? FID : it && it.id, szB = `<button type="button" class="btn ghost sm" data-act="farm" data-v="shrink" data-x="${id}" aria-label="작게" title="작게">−</button><button type="button" class="btn ghost sm" data-act="farm" data-v="grow" data-x="${id}" aria-label="크게" title="크게">＋</button>`;
     return `<p class="small" style="margin:0;word-break:keep-all">장식을 [고르기] 하고 마당(초록)을 누르면 그 자리에 놓여요. 놓인 장식은 끌어서 옮기고, 누르면 [빼기]·크기 단추가 나와요. 밭도 장식처럼 끌어서 옮기고 크기를 바꿔요(칸 수는 그대로). 고른 장식·밭은 두 손가락으로 벌리거나 오므려(PC 는 휠) 크기를 바꿔요. 키보드: Tab 으로 장식·밭 → 화살표로 옮기기(Shift+화살표는 크게) · +/− 크기 · Delete 빼기.</p>
-      ${yard(st, now, 'deco')}
+      ${yhRow(st)}
+      ${yard(st, now, 'deco')}${noteP()}
       ${it ? `<div class="fmbox"><span>고른 장식: <b>${T.DECOR[it.k].name}</b> <span class="small">(${szTxt(it.s || 1)} · ${area(it.x, it.y)})</span></span><span class="fmbt">${szB}<button type="button" class="btn ghost sm" data-act="farm" data-v="del" data-x="${it.id}">빼기</button><button type="button" class="btn ghost sm" data-act="farm" data-v="unpick" data-x="${it.id}">다 됐어요</button></span></div>`
       : fi ? `<div class="fmbox"><span>고른 것: <b>밭</b> <span class="small">(${szTxt(st.fz)} · ${area(st.fx, st.fy)})</span></span><span class="fmbt">${szB}<button type="button" class="btn ghost sm" data-act="farm" data-v="unpick" data-x="${FID}">다 됐어요</button></span></div>` : ''}
       <div class="seg fmdg" role="group" aria-label="장식 종류">${T.DGROUPS.map(([g, t]) => `<button type="button" data-act="farm" data-v="dg" data-x="${g}" aria-pressed="${U.dg === g}">${t}</button>`).join('')}</div>
-      <div class="fmdgs">${[U.dg, ...T.DGROUPS.map(g => g[0]).filter(g => g !== U.dg)].map(g => `<ul class="fmlist"${g === U.dg ? '' : ' aria-hidden="true" inert'}>${Object.entries(T.DECOR).filter(([k, D]) => D.g === g && SN.inShop(st, k, now)).map(([k, D]) => `<li><span class="fmic" aria-hidden="true">${D.e}</span><span class="fmtx"><b>${D.name}${D.m ? ` <span class="small fmlim">${SN.limitTxt(k)}</span>` : ''}</b><span class="small">${st.own[k] ? `가지고 있어요 · 마당에 ${st.decos.filter(d => d.k === k).length}개` : D.cost + '코인'}${D.prod ? ` · 하루 한 번 ${T.PRODUCTS[D.prod].e} ${T.PRODUCTS[D.prod].name}(${T.PRODUCTS[D.prod].sell}코인)` : k === 'scare' ? ' · 놓으면 벌레가 반으로' : ''}</span></span>
+      <div class="fmdgs">${[U.dg, ...T.DGROUPS.map(g => g[0]).filter(g => g !== U.dg)].map(g => `<ul class="fmlist"${g === U.dg ? '' : ' aria-hidden="true" inert'}>${Object.entries(T.DECOR).filter(([k, D]) => D.g === g && SN.inShop(st, k, now)).map(([k, D]) => `<li><span class="fmic" aria-hidden="true">${pic(k, D.e)}</span><span class="fmtx"><b>${D.name}${D.m ? ` <span class="small fmlim">${SN.limitTxt(k)}</span>` : ''}</b><span class="small">${st.own[k] ? `가지고 있어요 · 마당에 ${st.decos.filter(d => d.k === k).length}개` : D.cost + '코인'}${D.prod ? ` · 하루 한 번 ${T.PRODUCTS[D.prod].e} ${T.PRODUCTS[D.prod].name}(${T.PRODUCTS[D.prod].sell}코인)` : k === 'scare' ? ' · 놓으면 벌레가 반으로' : ''}</span></span>
         <span class="fmbt">${st.own[k] ? `<button type="button" class="btn sm" data-act="farm" data-v="pick" data-x="${k}" aria-pressed="${U.pick === k}">${U.pick === k ? '마당을 눌러요' : '고르기'}</button><button type="button" class="btn ghost sm" data-act="farm" data-v="center" data-x="${k}">가운데에 놓기</button>` : `<button type="button" class="btn ghost sm" data-act="farm" data-v="decor" data-x="${k}" ${st.coins < D.cost ? 'disabled' : ''}>사기 ${D.cost}</button>`}</span></li>`).join('')}</ul>`).join('')}</div>`;      // 12-03 종류 네 목록을 같은 칸에 겹쳐 두고 고른 것만 보임 → 종류를 바꿔도 목록 높이(= 가장 긴 종류) 그대로, 맨 아래에서 눌러도 화면이 안 튐
   }
+  /* 12-15 알림 줄: 밭·꾸미기는 마당 바로 아래(두 줄 자리 잡아 둠 — 아래 단추가 안 튐), 가게·창고는 탭 아래에 글 있을 때만(빈 자리 없음). 사용자 "탭 아래 하얀 공백 없애고 알림은 밭 아래" */
+  const noteP = (c = '') => `<p class="fmnote${c}" id="fmNote" role="status">${U.note}</p>`;
   function html(st, now) {
     const body = U.tab === 'shop' ? shop(st) : U.tab === 'barn' ? barn(st, now) : U.tab === 'decor' ? decor(st, now) : field(st, now);
     return `<div class="fm" id="fmW">${head(st, now)}
       <div class="seg fmtabs" role="group" aria-label="농장 화면">${tabBtn('field', '🌱 밭')}${tabBtn('shop', '🛒 가게')}${tabBtn('barn', '📦 창고')}${tabBtn('decor', '🏡 꾸미기')}</div>
-      <p class="fmnote" id="fmNote" role="status">${U.note}</p>${body}</div>`;
+      ${U.tab === 'shop' || U.tab === 'barn' ? noteP(' top') : ''}${body}</div>`;
   }
   function act(st, v, now, x) {      // 저장할 게 바뀌었으면 true
     let res = [false, ''], fx = null; const lv0 = R.level(st), c0 = st.coins;      // 12-15 fx = 동작 효과 {kind, ids|sel}, lv0·c0 = 레벨·코인 변화 감지(축하·떠오르는 코인)
@@ -2788,7 +2985,7 @@ const FARM = (() => {
     if (v === 'unpick') { U.item = ''; U.note = ''; return false; }
     if (v === 'dg') { U.dg = x; return false; }      // 꾸미기 가게 종류(자연·건물·동물·소품) — 고른 장식·놓을 장식은 그대로
     if (v === 'cell') {
-      const i = +x, p = st.cells[i], kind = p && p.bug ? 'bug' : R.ripe(p) ? 'harvest' : !p ? 'plant' : 'water', gold = kind === 'harvest' && R.isGold(st, i, p), e = p && T.CROPS[p.c].e;      // 효과 종류는 누르기 전 칸 상태로
+      const i = +x, p = st.cells[i], kind = p && p.bug ? 'bug' : R.ripe(p) ? 'harvest' : !p ? 'plant' : 'water', gold = kind === 'harvest' && R.isGold(st, i, p), e = p && pic(p.c, T.CROPS[p.c].e);      // 효과 종류는 누르기 전 칸 상태로
       U.k = i; res = R.tap(st, i, U.sel, now); if (res[0]) fx = { kind, ids: [i], e, gold, n: kind === 'harvest' ? (p.bug ? 1 : 2) : 0 };
     }
     else if (v === 'harvestAll') { res = R.harvestAll(st, now); if (res[0]) fx = { kind: 'harvest', ids: res[2], many: true }; }      // 12-15
@@ -2814,16 +3011,17 @@ const FARM = (() => {
       const [id, sv] = String(x).split(':'), d = st.decos.find(q => q.id === id); U.item = id;
       if (d) { const s0 = d.s || 1, want = v === 'size' ? +sv : v === 'grow' ? s0 * 1.2 : s0 / 1.2; res = R.resize(st, id, want); res[1] = `${T.DECOR[d.k].name}: ${szTxt(d.s)}${!res[0] && (want > s0 ? d.s >= T.SCALE[1] : d.s <= T.SCALE[0]) ? (want > s0 ? ` — ${T.SCALE[1]}배까지예요` : ` — ${T.SCALE[0]}배까지예요`) : ''}`; }
     }
+    else if (v === 'yh') res = R.setYard(st, x === '-' ? -1 : 1);      // 12-15 마당 높이
     else if (v === 'fmove') { const [px, py] = String(x).split(':'); res = R.moveField(st, +px, +py); U.item = FID; U.pick = ''; res[1] = `밭: ${area(st.fx, st.fy)}`; }      // 12-04 밭 덩어리 옮기기(끌기·화살표)
     else if (v === 'del') { res = R.del(st, x); U.item = ''; }
     else if (v === 'order') res = Q.submit(st, now, +x || 0);      // 12-08 오늘의 주문 보내기(창고) → 12-15 셋 중 x 번째
-    else if (v === 'anim') { res = Q.collect(st, x, now); if (res[0]) { const d = st.decos.find(q => q.id === x); fx = { kind: 'anim', sel: '#fmd-' + x, e: d ? Q.prodOf(d).e : '' }; } }      // 12-08 동물 누르기 = 생산물 받기(밭 화면)
+    else if (v === 'anim') { res = Q.collect(st, x, now); if (res[0]) { const d = st.decos.find(q => q.id === x); fx = { kind: 'anim', sel: '#fmd-' + x, e: d ? pic(T.DECOR[d.k].prod, Q.prodOf(d).e) : '' }; } }      // 12-08 동물 누르기 = 생산물 받기(밭 화면)
     if (res[0]) {
       const a = Q.achCheck(st); if (a) res[1] = (res[1] ? res[1] + ' ' : '') + a;      // 12-08 바뀐 뒤 업적 확인 → 코인 + 알림
       /* 12-15 축하(opt.party): 레벨이 올랐거나 업적을 이뤘을 때 창 한 번. 코인이 늘었으면 머리 줄에 +n 떠오름 */
       const lv = R.level(st), ach = a ? [...a.matchAll(/업적 '([^']+)' 달성! \+(\d+)코인/g)] : [];
       const NC = Object.values(T.CROPS).find(C => C.lv === lv);
-      if (opt.party && (lv > lv0 || ach.length)) U.party = lv > lv0 ? { t: `레벨 ${lv}!`, s: NC ? `${NC.e} ${NC.name} 씨앗이 열렸어요` : '새 씨앗이 열렸어요' } : { t: `🏆 ${ach[0][1]}`, s: `업적 달성! +${ach[0][2]}코인` };
+      if (opt.party && (lv > lv0 || ach.length)) U.party = lv > lv0 ? { t: `레벨 ${lv}!`, s: NC ? `${pic(Object.keys(T.CROPS).find(k => T.CROPS[k] === NC), NC.e)} ${NC.name} 씨앗이 열렸어요` : '새 씨앗이 열렸어요' } : { t: `🏆 ${ach[0][1]}`, s: `업적 달성! +${ach[0][2]}코인` };
       if (st.coins > c0 && !fx) fx = { kind: 'coin', coins: st.coins - c0 }; else if (st.coins > c0 && fx) fx.coins = st.coins - c0;
       U.fx = fx; fxLater(st);
     }
@@ -2834,7 +3032,8 @@ const FARM = (() => {
     if (v === 'cell') return '#fmc' + x; if (v === 'fmove' || v === 'fpose') return '#fmField'; if (v === 'expand' || v === 'order' || v === 'sellEvery' || v === 'snd') return `[data-act="farm"][data-v="${v}"]`; if (v === 'anim') return '#fmd-' + x;
     if (v === 'harvestAll' || v === 'waterAll' || v === 'streak') return `#fmW [data-v="${v}"]:not([disabled]), #fmYard .fmc[tabindex="0"]`;      // 12-15 다 하고 나면 단추가 잠기니 밭 칸으로
     if (v === 'center' || v === 'put') return '#fmd-' + U.item; if (v === 'move' || v === 'pose' || v === 'size') return qs(String(x).split(':')[0]);
-    if (v === 'grow' || v === 'shrink') return `#fmW [data-v="${v}"]`;      // 한도면 단추는 그대로 두고 알림에 'n배까지예요'
+    if (v === 'grow' || v === 'shrink') return `#fmW [data-v="${v}"]`;
+    if (v === 'yh') return `#fmW [data-v="yh"][data-x="${x}"]:not([disabled]), #fmW [data-v="yh"]:not([disabled])`;      // 끝까지 가서 잠기면 반대 단추로      // 한도면 단추는 그대로 두고 알림에 'n배까지예요'
     if (v === 'item') return `#fmW [data-act="farm"][data-v="${x === FID ? 'grow' : 'del'}"]`; if (v === 'unpick') return qs(x); if (v === 'del') return '#fmYard button.fmdeco';
     return `[data-act="farm"][data-v="${v}"][data-x="${x}"]`;
   }
@@ -2872,8 +3071,8 @@ const FARM = (() => {
       const ids = (f.ids || []).slice(0, 12), snd = f.kind;
       if (f.kind === 'harvest') ids.forEach((i, k) => { const el = document.getElementById('fmc' + i); setTimeout(() => { pop(el, 'pop'); fxAt(el, f.many ? '🧺' : `${f.e} +${f.n}${f.gold ? ' ✨' : ''}`, f.gold ? 'gold' : ''); }, k * 40); });
       else if (f.kind === 'water') ids.forEach((i, k) => setTimeout(() => fxAt(document.getElementById('fmc' + i), '💧', 'drop'), k * 30));
-      else if (f.kind === 'bug') { const el = document.getElementById('fmc' + ids[0]); pop(el, 'shake'); fxAt(el, '🐛 ✖'); }
-      else if (f.kind === 'plant') { const el = document.getElementById('fmc' + ids[0]); pop(el, 'pop'); fxAt(el, '🌱'); }
+      else if (f.kind === 'bug') { const el = document.getElementById('fmc' + ids[0]); pop(el, 'shake'); fxAt(el, `${pic('bug', '🐛')} ✖`); }
+      else if (f.kind === 'plant') { const el = document.getElementById('fmc' + ids[0]); pop(el, 'pop'); fxAt(el, pic('sprout', '🌱')); }
       else if (f.kind === 'anim') { const el = document.querySelector(f.sel); pop(el, 'pop'); fxAt(el, `${f.e} +1`); }
       if (f.coins > 0) { const c = document.getElementById('fmCoin'); if (c) { pop(c, 'pop'); const s = document.createElement('span'); s.className = 'fmfx coin'; s.setAttribute('aria-hidden', 'true'); s.textContent = `+${f.coins}`; c.parentElement.appendChild(s); setTimeout(() => s.remove(), 1000); } }
       play(f.coins > 0 && f.kind === 'coin' ? 'coin' : snd, st); if (U.party) play('level', st);
@@ -2999,7 +3198,7 @@ const FARM = (() => {
       poseLater(el, 450);
     });
   }
-  /* 알림 줄(.fmnote)은 두 줄 자리를 늘 비워 둠(12-03): 밭 칸을 누를 때 알림이 '' ↔ 한 줄 ↔ 두 줄로 바뀌면 바로 아래 밭이 24px씩 움직였음(폭 320~390, 가장 긴 알림도 두 줄) */
+  /* 알림 줄(.fmnote)은 두 줄 자리를 늘 비워 둠(12-03, 12-15 부터 마당 아래 — 가게·창고는 .top 빈 자리 없음): 밭 칸을 누를 때 알림이 '' ↔ 한 줄 ↔ 두 줄로 바뀌면 바로 아래 밭이 24px씩 움직였음(폭 320~390, 가장 긴 알림도 두 줄) */
   const CSS = `.fm{display:grid;gap:10px;--fm-soil:#8B5A2B;--fm-soil2:#A9713D;--fm-wet:#5B3A1E;--fm-ink:#fff;--fm-ripe:#F5C518;--fm-grass:#7CC46A}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .fm{--fm-soil:#6E4824;--fm-soil2:#84572D;--fm-wet:#3F2914;--fm-grass:#3E7A35}}
 :root[data-theme="dark"] .fm{--fm-soil:#6E4824;--fm-soil2:#84572D;--fm-wet:#3F2914;--fm-grass:#3E7A35}
@@ -3007,9 +3206,9 @@ const FARM = (() => {
 .fmtabs,.fmdg{justify-self:stretch;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}.fmtabs button,.fmdg button{white-space:nowrap;padding-left:4px;padding-right:4px}
 .fmdgs{display:grid}.fmdgs>*{grid-area:1/1;align-self:start}.fmdgs>[inert]{visibility:hidden}
 .fmwx{display:grid;font-variant-numeric:tabular-nums}.fmwx>*,.fmsz>*{grid-area:1/1}.fmsz{display:grid;visibility:hidden}
-.fmnote{margin:0;line-height:1.5;min-height:3em;font-weight:600;word-break:keep-all}
-.fmyard{position:relative;isolation:isolate;box-sizing:border-box;padding:0;aspect-ratio:1 / ${T.YARD};border-radius:14px;background:var(--fm-grass);max-width:420px;width:100%;margin:0 auto;overflow:hidden;--p:4px;--g:2px;--cell:calc((100cqw - 2 * var(--p) - 7 * var(--g)) / 8)}
-.fmfield{--cs:clamp(min(36px,var(--cell)),calc(var(--cell) * var(--fs,1)),calc((100cqw - 2 * var(--p) - (var(--c) - 1) * var(--g)) / var(--c)));--fw:calc(var(--c) * var(--cs) + (var(--c) - 1) * var(--g));--fh:calc(var(--r) * var(--cs) + (var(--r) - 1) * var(--g));position:absolute;z-index:1;left:calc(var(--p) + (100cqw - 2 * var(--p) - var(--fw)) * var(--fx, 0) / 100);top:calc(var(--p) + (${T.YARD * 100}cqw - 2 * var(--p) - var(--fh)) * var(--fy, 100) / 100);display:grid;grid-template-columns:repeat(var(--c),var(--cs));grid-auto-rows:var(--cs);gap:var(--g)}
+.fmnote{margin:0;line-height:1.5;min-height:3em;font-weight:600;word-break:keep-all}.fmnote.top{min-height:0}.fmnote.top:empty{display:none}
+.fmyard{position:relative;isolation:isolate;box-sizing:border-box;padding:0;--yh:${T.YARD};aspect-ratio:1 / var(--yh);border-radius:14px;background:var(--fm-grass);max-width:420px;width:100%;margin:0 auto;overflow:hidden;--p:4px;--g:2px;--cell:calc((100cqw - 2 * var(--p) - 7 * var(--g)) / 8)}
+.fmfield{--cs:clamp(min(36px,var(--cell)),calc(var(--cell) * var(--fs,1)),calc((100cqw - 2 * var(--p) - (var(--c) - 1) * var(--g)) / var(--c)));--fw:calc(var(--c) * var(--cs) + (var(--c) - 1) * var(--g));--fh:calc(var(--r) * var(--cs) + (var(--r) - 1) * var(--g));position:absolute;z-index:1;left:calc(var(--p) + (100cqw - 2 * var(--p) - var(--fw)) * var(--fx, 0) / 100);top:calc(var(--p) + (var(--yh) * 100cqw - 2 * var(--p) - var(--fh)) * var(--fy, 100) / 100);display:grid;grid-template-columns:repeat(var(--c),var(--cs));grid-auto-rows:var(--cs);gap:var(--g)}
 .fmyard.fm-winter{--fm-grass:#DCE9F2}.fmyard.fm-spring{--fm-grass:#8BD07A}.fmyard.fm-summer{--fm-grass:#62B954}.fmyard.fm-fall{--fm-grass:#C9A84C}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .fmyard.fm-winter{--fm-grass:#4E6577}:root:not([data-theme="light"]) .fmyard.fm-spring{--fm-grass:#3E7A35}:root:not([data-theme="light"]) .fmyard.fm-summer{--fm-grass:#2F6E2A}:root:not([data-theme="light"]) .fmyard.fm-fall{--fm-grass:#6E5A22}}
 :root[data-theme="dark"] .fmyard.fm-winter{--fm-grass:#4E6577}:root[data-theme="dark"] .fmyard.fm-spring{--fm-grass:#3E7A35}:root[data-theme="dark"] .fmyard.fm-summer{--fm-grass:#2F6E2A}:root[data-theme="dark"] .fmyard.fm-fall{--fm-grass:#6E5A22}
@@ -3020,13 +3219,14 @@ const FARM = (() => {
 .fmdexl{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:0 10px}.fmdexl li{padding:6px 0}.fmdexl li.fmdim{opacity:.6}.fmdexs{margin:8px 0;word-break:keep-all}
 .fmyard.fmD .fmfield.mv{pointer-events:auto;cursor:grab;touch-action:none;border-radius:8px}.fmyard.fmD .fmfield.mv.on{opacity:.85;box-shadow:0 0 0 3px #fff,0 0 0 5px var(--fm-a,#0E6B65)}.fmyard.fmD .fmfield.mv.drag{cursor:grabbing;opacity:.8}.fmyard.fmD .fmfield.mv:focus-visible{outline:3px solid #fff;outline-offset:2px;box-shadow:0 0 0 6px var(--fm-a,#0E6B65)}
 .fmyard{container-type:inline-size}.fmyard.fmD.sel{touch-action:none}
-.fmdeco{--hw:calc(.7em + 3px);--hh:calc(.55em + 3px);position:absolute;left:clamp(var(--hw),var(--x),calc(100% - var(--hw)));top:clamp(var(--hh),var(--y),calc(100% - var(--hh)));z-index:0;transform:translate(-50%,-50%);font-size:22px;font-size:calc(6cqw * var(--s,1));line-height:1;padding:0;margin:0;border:0;background:none;color:inherit;pointer-events:none;user-select:none;-webkit-user-select:none;white-space:nowrap}.fmdeco.big{font-size:min(58px,15vw);font-size:calc(16cqw * var(--s,1));--hw:calc(.75em + 3px);--hh:calc(.58em + 3px)}
-.fmyard.fmD .fmdeco:not(.big){--hw:max(16px,calc(.7em + 3px));--hh:max(16px,calc(.55em + 3px))}.fmyard.fmD .fmfield{pointer-events:none;opacity:.55}.fmyard.fmD .fmdeco{z-index:2;pointer-events:auto;cursor:grab;touch-action:none;border-radius:10px;padding:3px;min-width:32px;min-height:32px;-webkit-touch-callout:none}
+.fmdeco{--hw:calc(.7em + 3px);--hh:calc(.65em + 3px);position:absolute;left:clamp(var(--hw),var(--x),calc(100% - var(--hw)));top:clamp(var(--hh),var(--y),calc(100% - var(--hh)));z-index:0;transform:translate(-50%,-50%);font-size:22px;font-size:calc(6cqw * var(--s,1));line-height:1;padding:0;margin:0;border:0;background:none;color:inherit;pointer-events:none;user-select:none;-webkit-user-select:none;white-space:nowrap}.fmdeco.big{font-size:min(58px,15vw);font-size:calc(16cqw * var(--s,1));--hw:calc(.75em + 3px);--hh:calc(.68em + 3px)}
+.fmyard.fmD .fmdeco:not(.big){--hw:max(16px,calc(.7em + 3px));--hh:max(16px,calc(.65em + 3px))}.fmyard.fmD .fmfield{pointer-events:none;opacity:.55}.fmyard.fmD .fmdeco{z-index:2;pointer-events:auto;cursor:grab;touch-action:none;border-radius:10px;padding:3px;min-width:32px;min-height:32px;-webkit-touch-callout:none}
 .fmyard.fmD .fmdeco.on{box-shadow:0 0 0 3px #fff,0 0 0 5px var(--fm-a,#0E6B65);background:rgba(255,255,255,.35)}.fmyard.fmD .fmdeco.drag{cursor:grabbing;z-index:3;filter:drop-shadow(0 4px 4px rgba(0,0,0,.35))}
 .fmyard.fmD .fmdeco:focus-visible{outline:3px solid #fff;outline-offset:1px;box-shadow:0 0 0 6px var(--fm-a,#0E6B65)}.fmyard.picking{cursor:crosshair;box-shadow:0 0 0 3px var(--fm-a,#0E6B65) inset}
 .fmc{position:relative;min-width:0;box-sizing:border-box;border:2px solid rgba(0,0,0,.25);border-radius:8px;background:repeating-linear-gradient(0deg,var(--fm-soil) 0 8px,var(--fm-soil2) 8px 10px);color:var(--fm-ink);display:grid;grid-template-columns:minmax(0,1fr);place-items:center;align-content:center;gap:1px;padding:1px;cursor:pointer;overflow:hidden;font:inherit}.fmyard.fmD .fmc{cursor:inherit}#fmYard .fmc{padding:1px;min-height:0}
 .fmc.grow{background:repeating-linear-gradient(0deg,var(--fm-wet) 0 8px,var(--fm-soil) 8px 10px)}
 .fmc.ripe{border-color:var(--fm-ripe);box-shadow:0 0 0 2px var(--fm-ripe) inset}
+.fmsvg{width:1.12em;height:1.12em;display:inline-block;vertical-align:-.2em;overflow:visible}.fmdeco .fmsvg{display:block;width:1.3em;height:1.3em}      /* 12-15 그림(art.js) = 글자 크기 따라감 */
 .fme{font-size:calc(var(--cs) * .48);line-height:1}.fme.fmplus{color:#fff;font-weight:700;opacity:.85}.fme.dry{filter:grayscale(.75) brightness(.9)}
 .fmt{font-size:clamp(9px,calc(var(--cs) * .24),13px);font-weight:700;line-height:1.1;background:rgba(0,0,0,.6);color:#fff;border-radius:5px;padding:0 2px;white-space:nowrap;max-width:100%;overflow:hidden;letter-spacing:-.02em}
 .fmc.ripe .fmt{background:var(--fm-ripe);color:#2A1E00}
@@ -3068,6 +3268,7 @@ const FARM = (() => {
 .fmcoinw{position:relative}.fmfx.coin{left:50%;top:0;color:var(--fm-a,#0E6B65);text-shadow:0 1px 2px rgba(255,255,255,.6);font-size:14px}
 /* [모두 물 주기][모두 거두기] 줄(높이 고정) · 연속 출석 줄 · 효과음 단추 · 주문 셋 */
 .fmall{display:flex;gap:8px;flex-wrap:wrap;min-height:36px}.fmall .btn{flex:1 1 140px;white-space:nowrap}
+.fmyh{border-top:0;padding-top:0;margin-bottom:8px;flex-wrap:nowrap;justify-content:space-between}.fmyh .fmbt{flex-basis:auto;flex:none}
 .fmstreak{border-top:0;padding-top:0;min-height:48px;box-sizing:border-box;flex-wrap:nowrap}.fmstreak .fmbt{flex-basis:auto;flex:none}
 .fmsnd{border:1px solid var(--fm-line,#D3E0DB);background:none;color:inherit;border-radius:999px;min-width:40px;min-height:32px;cursor:pointer;font:inherit;padding:0 8px;margin-left:auto}.fmsnd[aria-pressed="true"]{background:rgba(14,107,101,.14)}
 .fmords{flex-basis:100%}.fmords li{padding:6px 0}.fmords .fmic{font-size:20px;width:auto;min-width:34px;letter-spacing:-.1em}
