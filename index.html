@@ -455,7 +455,7 @@ details.more summary{cursor:pointer;color:var(--soft);font-size:.9rem;padding:4p
 </div></nav>
 
 <script>
-const APP_VER = '12-15 e';   // 고칠 때마다 바꿔서 핸드폰에 새 판이 왔는지 확인
+const APP_VER = '12-15 f';   // 고칠 때마다 바꿔서 핸드폰에 새 판이 왔는지 확인
 
 /* ---------- 날짜 ---------- */
 const pad = n => String(n).padStart(2, '0');
@@ -997,7 +997,9 @@ function schedCardToday() {
    빈 칸을 누르면 그 요일·시각으로, 일정을 누르면 고치기로 카드 아래 칸이 열림. 키보드는 [일정 넣기]·일정 칸(단추)으로 다 됨. */
 const TT_DAYS = ['월', '화', '수', '목', '금', '토', '일'];
 const TT_FROM = 540, TT_TO = 1320, TT_STEP = 30, TT_N = (TT_TO - TT_FROM) / TT_STEP;
-const ttHm = m => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`;
+const tt12 = h => h > 12 ? h - 12 : h;      /* 12-15 보나 요청: 13시 → 1시 (12시간제) */
+const ttHm = m => `${tt12(Math.floor(m / 60))}:${String(m % 60).padStart(2, '0')}`;
+const ttAp = m => `${m < 720 ? '오전' : '오후'} ${ttHm(m)}`;      /* 고르는 칸엔 오전·오후 붙임(오전 9시·오후 9시 헷갈리지 않게) */
 const ttHmLong = m => { const h = Math.floor(m / 60), mm = m % 60; return `${h < 12 ? '오전' : '오후'} ${h > 12 ? h - 12 : h}시${mm ? ' ' + mm + '분' : ''}`; };
 const ttOk = x => x && typeof x.id === 'string' && Number.isInteger(x.d) && x.d >= 0 && x.d < 7 && Number.isInteger(x.s) && Number.isInteger(x.e) && x.s >= TT_FROM && x.e <= TT_TO && x.e > x.s && (x.s - TT_FROM) % TT_STEP === 0 && (x.e - TT_FROM) % TT_STEP === 0 && typeof x.t === 'string' && x.t.trim();
 const ttList = () => (Array.isArray(S.settings.tt) ? S.settings.tt : []).filter(ttOk);
@@ -1017,7 +1019,7 @@ function ttCard() {
   const its = ttList(), td = ttToday(), E = UI.ttEd;
   let h = '<div class="tth" aria-hidden="true"></div>';
   TT_DAYS.forEach((w, d) => { h += `<div class="tth${d === 5 ? ' sat' : d === 6 ? ' sun' : ''}${d === td ? ' now' : ''}" style="grid-column:${d + 2}">${w}${d === td ? '<span class="vh"> (오늘)</span>' : ''}</div>`; });
-  for (let i = 0; i < TT_N; i += 2) h += `<div class="ttt" style="grid-row:${i + 2}/span 2" aria-hidden="true">${Math.floor((TT_FROM + i * TT_STEP) / 60)}시</div>`;
+  for (let i = 0; i < TT_N; i += 2) h += `<div class="ttt" style="grid-row:${i + 2}/span 2" aria-hidden="true">${tt12(Math.floor((TT_FROM + i * TT_STEP) / 60))}시</div>`;
   for (let d = 0; d < 7; d++) for (let i = 0; i < TT_N; i++) h += `<div class="ttcell${i % 2 ? ' half' : ''}${d === td ? ' now' : ''}${d === 6 ? ' last' : ''}${i === TT_N - 1 ? ' bot' : ''}" data-act="ttSlot" data-d="${d}" data-s="${TT_FROM + i * TT_STEP}" style="grid-column:${d + 2};grid-row:${i + 2}"></div>`;
   its.slice().sort((a, b) => a.d - b.d || a.s - b.s).forEach(x => {
     const r0 = (x.s - TT_FROM) / TT_STEP + 2, r1 = (x.e - TT_FROM) / TT_STEP + 2, n = r1 - r0;
@@ -1032,7 +1034,7 @@ function ttCard() {
   </section>`;
 }
 function ttForm(E) {
-  const x = E.id ? ttList().find(y => y.id === E.id) : null, opt = (v, cur) => `<option value="${v}"${v === cur ? ' selected' : ''}>${ttHm(v)}</option>`;
+  const x = E.id ? ttList().find(y => y.id === E.id) : null, opt = (v, cur) => `<option value="${v}"${v === cur ? ' selected' : ''}>${ttAp(v)}</option>`;
   let so = '', eo = ''; for (let m = TT_FROM; m < TT_TO; m += TT_STEP) so += opt(m, E.s); for (let m = TT_FROM + TT_STEP; m <= TT_TO; m += TT_STEP) eo += opt(m, E.e);
   return `<form data-form="ttSave" class="ttform" id="ttForm" aria-labelledby="ttT">
     <b id="ttT" class="ttft">${x ? '✏️ 일정 고치기' : '➕ 일정 넣기'}</b>
