@@ -455,7 +455,7 @@ details.more summary{cursor:pointer;color:var(--soft);font-size:.9rem;padding:4p
 </div></nav>
 
 <script>
-const APP_VER = '12-17 a';   // 고칠 때마다 바꿔서 핸드폰에 새 판이 왔는지 확인
+const APP_VER = '12-17 b';   // 고칠 때마다 바꿔서 핸드폰에 새 판이 왔는지 확인
 
 /* ---------- 날짜 ---------- */
 const pad = n => String(n).padStart(2, '0');
@@ -3361,11 +3361,11 @@ const FARM = (() => {
 .fmc.grow{background:repeating-linear-gradient(0deg,var(--fm-wet) 0 8px,var(--fm-soil) 8px 10px)}
 .fmc.ripe{border-color:var(--fm-ripe);box-shadow:0 0 0 2px var(--fm-ripe) inset}
 .fmsvg{width:1.12em;height:1.12em;display:inline-block;vertical-align:-.2em;overflow:visible}.fmdeco .fmsvg{display:block;width:1.3em;height:1.3em}      /* 12-15 그림(art.js) = 글자 크기 따라감 */
-.fme{font-size:calc(var(--cs) * .48);line-height:1}.fme.fmplus{color:#fff;font-weight:700;opacity:.85}.fme.dry{filter:grayscale(.75) brightness(.9)}
-.fmt{font-size:clamp(9px,calc(var(--cs) * .24),13px);font-weight:700;line-height:1.1;background:rgba(0,0,0,.6);color:#fff;border-radius:5px;padding:0 2px;white-space:nowrap;max-width:100%;overflow:hidden;letter-spacing:-.02em}
+.fme{font-size:calc(var(--cs) * .64);line-height:1;top:calc(var(--cs) * -.08)}      /* 12-17 사용자 "씨앗·새싹·나무 전체적으로 큼직하게": .48 → .64, 글표(.fmt)는 칸 아래에 겹쳐 올려 그림 자리를 넓힘 */.fme.fmplus{color:#fff;font-weight:700;opacity:.85}.fme.dry{filter:grayscale(.75) brightness(.9)}
+.fmt{position:absolute;z-index:1;left:50%;bottom:4px;transform:translateX(-50%);font-size:clamp(9px,calc(var(--cs) * .24),13px);font-weight:700;line-height:1.1;background:rgba(0,0,0,.6);color:#fff;border-radius:5px;padding:0 2px;white-space:nowrap;max-width:100%;overflow:hidden;letter-spacing:-.02em}
 .fmc.ripe .fmt{background:var(--fm-ripe);color:#2A1E00}
 .fmfield.tight .fmt .fmi{display:none}.fmfield.tiny .fmc.empty .fmt{display:none}
-.fmbug{position:absolute;top:1px;right:1px;font-size:calc(var(--cs) * .3);line-height:1}
+.fmbug{position:absolute;top:-2px;right:-2px;z-index:1;font-size:calc(var(--cs) * .5);line-height:1;filter:drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 1.5px #fff) drop-shadow(0 1px 2px rgba(0,0,0,.45));animation:fmwig 1.4s ease-in-out infinite;transform-origin:50% 80%}@keyframes fmwig{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(6deg) translateY(-1px)}}      /* 12-17 사용자 "애벌레 큼직하게, 잘 안 보여": 칸의 .3 → .5, 흰 테두리 + 살랑살랑 */
 .fmbar{position:absolute;left:0;bottom:0;height:3px;background:#7CF0A0}
 .fmc:focus-visible{outline:3px solid var(--fm-a,#0E6B65);outline-offset:2px}
 .fmseeds{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.fmhow{margin:0;word-break:keep-all}
@@ -3393,7 +3393,7 @@ const FARM = (() => {
 .fmyard.fmF.fm-rain::before{content:'';position:absolute;inset:0;z-index:0;pointer-events:none;border-radius:inherit;background:linear-gradient(100deg,transparent 47%,rgba(255,255,255,.45) 48% 52%,transparent 53%) 0 0/34px 64px,linear-gradient(100deg,transparent 47%,rgba(255,255,255,.3) 48% 52%,transparent 53%) 17px 32px/34px 64px;animation:fmrain .8s linear infinite}
 @keyframes fmrain{to{background-position:-11px 64px,6px 96px}}      /* 빗방울 = 조각(34×64) 안 짧은 줄 하나 → 조각 경계에서 끊김 없음, 한 조각 높이만큼 내려 이음매 없이 되풀이. z 0 = 바닥에만(칸·장식 뒤, 글을 안 가림) */
 /* 작물별 자라는 모습: 어린 열매는 작고 옅게, 나무의 어린 열매는 모서리에 작게 */
-.fme{position:relative}.fme.young{font-size:calc(var(--cs) * .34);opacity:.8;filter:saturate(.7)}.fmyb{position:absolute;right:-.15em;top:-.1em;font-size:.45em;line-height:1}
+.fme{position:relative}.fme.young{font-size:calc(var(--cs) * .46);opacity:.8;filter:saturate(.7)}.fmyb{position:absolute;right:-.15em;top:-.1em;font-size:.45em;line-height:1}
 /* 다 큰 칸 반짝임(opacity 만 움직여 가벼움) · 누른 칸 튀기·흔들기 · 떠오르는 글 */
 .fmc.ripe::after{content:'';position:absolute;inset:0;border-radius:6px;box-shadow:0 0 10px 3px var(--fm-ripe) inset;opacity:0;animation:fmripe 1.8s ease-in-out infinite;pointer-events:none}
 @keyframes fmripe{50%{opacity:.8}}
@@ -3416,7 +3416,7 @@ const FARM = (() => {
 .fmpc{background:#fff;color:#1A2430;border-radius:16px;padding:18px 28px;display:grid;gap:4px;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.35);animation:fmpop .45s ease-out;font-size:1.05rem;word-break:keep-all}.fmpc b{font-size:1.6rem}
 :root[data-theme="dark"] .fmpc{background:#1E2A33;color:#fff}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .fmpc{background:#1E2A33;color:#fff}}
 .fmparty i{position:absolute;top:-16px;width:10px;height:14px;border-radius:2px;animation:fmconf 2s linear forwards}@keyframes fmconf{to{transform:translateY(110vh) rotate(720deg)}}
-@media (prefers-reduced-motion:reduce){.fmfx,.fmc.ripe::after,.fmparty i,.fmyard.fmF.fm-rain::before,.fmc.pop,.fmc.shake,.fmdeco.pop,#fmCoin.pop,.fmyard.fmF.fm-night .fmdeco.lit,.fmyard.fmF.fm-night .fmdeco.lit::before,.fmyard.fmF.fm-night .fmdeco.lit::after,.fmyard.fmF.fm-night .fa-rudolph .rnose{animation:none}.fmc.ripe::after{opacity:.5}.fmparty i{display:none}}`;
+@media (prefers-reduced-motion:reduce){.fmfx,.fmc.ripe::after,.fmparty i,.fmyard.fmF.fm-rain::before,.fmc.pop,.fmc.shake,.fmdeco.pop,#fmCoin.pop,.fmbug,.fmyard.fmF.fm-night .fmdeco.lit,.fmyard.fmF.fm-night .fmdeco.lit::before,.fmyard.fmF.fm-night .fmdeco.lit::after,.fmyard.fmF.fm-night .fa-rudolph .rnose{animation:none}.fmc.ripe::after{opacity:.5}.fmparty i{display:none}}`;
   if (typeof document !== 'undefined' && !document.getElementById('farmCss')) { const el = document.createElement('style'); el.id = 'farmCss'; el.textContent = CSS; document.head.appendChild(el); }
   /* 12-02 밭 칸 누르기는 다시 그리지 않고 그 자리만 고침(폰에서 누를 때마다 화면 전체를 새로 그리면 스크롤이 튀었음) — 칸·코인·날씨·알림·씨앗 줄.
      밭 화면이 떠 있을 때만 참(아니면 앱이 다시 그림). 누른 칸 단추는 그대로 남으니 포커스·스크롤도 그대로 */
