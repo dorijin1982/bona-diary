@@ -455,7 +455,7 @@ details.more summary{cursor:pointer;color:var(--soft);font-size:.9rem;padding:4p
 </div></nav>
 
 <script>
-const APP_VER = '12-15 f';   // 고칠 때마다 바꿔서 핸드폰에 새 판이 왔는지 확인
+const APP_VER = '12-17 a';   // 고칠 때마다 바꿔서 핸드폰에 새 판이 왔는지 확인
 
 /* ---------- 날짜 ---------- */
 const pad = n => String(n).padStart(2, '0');
@@ -2493,6 +2493,7 @@ const FARM_DATA = (() => {
     chair: { name: '의자', e: '🪑', cost: 35, g: 'p' }, tractor: { name: '트랙터', e: '🚜', cost: 140, g: 'p' },
     /* 12-08 한정 장식: m 달에만 가게에 보임. 한 번 사면 안 없어지고 아무 때나 놓을 수 있음 */
     xmas: { name: '트리', e: '🎄', cost: 80, g: 'n', m: [12], lit: true }, snowman: { name: '눈사람', e: '⛄', cost: 40, g: 'p', m: [12] },
+    santa: { name: '산타', e: '🎅', cost: 120, g: 'p', m: [12], lit: true }, rudolph: { name: '루돌프', e: '🦌', cost: 90, g: 'a', m: [12], lit: true },      // 12-17 사용자 "농장에 산타랑 루돌프", 밤엔 반짝(루돌프 코 깜빡)
     sakura: { name: '벚나무', e: '🌸', cost: 60, g: 'n', m: [3, 4] }, jack: { name: '호박등', e: '🎃', cost: 45, g: 'p', m: [10] },
   };
   const DGROUPS = [['n', '🌳 자연'], ['b', '🏠 건물'], ['a', '🐔 동물'], ['p', '🎈 소품']];
@@ -2938,6 +2939,18 @@ const FARM_ART = (() => {
     snowman: `<g ${sw}><circle cx="32" cy="45" r="16" fill="#fff"/><circle cx="32" cy="22" r="12" fill="#fff"/><path d="M20 32q12 6 24 0v5q-12 6-24 0z" fill="#EF4D4D"/><path d="M38 34l4 10 4-2-3-9z" fill="#EF4D4D"/>
       <path d="M21 12h22v-2H21zM24 10V0h16v10" fill="${O}"/><path d="M32 24l9 2-9 2z" fill="#FF8A2B"/></g>
       ${eyes(20, 4.6, 1.9)}${blush(26, 7.5)}<circle cx="32" cy="43" r="1.8" fill="${O}"/><circle cx="32" cy="51" r="1.8" fill="${O}"/>`,
+    /* 12-17 산타·루돌프(정면, 다른 동물과 같은 그림체). 루돌프 코(.rnose)는 밤에 깜빡 — view.js CSS */
+    santa: `<g ${sw}><path d="M13 63q0-19 19-19t19 19z" fill="#E8394E"/><path d="M14 56h36v4H14z" fill="${O}"/><rect x="28.5" y="55" width="7" height="6" rx="1" fill="#FFD23E"/>
+      <circle cx="32" cy="29" r="12" fill="#FFD9C2"/></g>
+      ${puff([[23, 41, 6], [32, 45, 8], [41, 41, 6]], '#fff')}${puff([[28, 37, 3.2], [36, 37, 3.2]], '#fff')}
+      <g ${sw}><path d="M19 22q3-16 15-17q9 0 13 10l-5 3q-2-5-7-5q-8 1-9 9z" fill="#E8394E"/><rect x="16" y="17" width="32" height="7" rx="3.5" fill="#fff"/><circle cx="46" cy="16" r="4" fill="#fff"/>
+      <circle cx="32" cy="34" r="2.4" fill="#FF9A8A"/></g>${eyes(28.5, 5, 2)}${blush(33, 9)}`,
+    rudolph: `<g ${sw}><path d="M22 20q-7-6-5-15M19 13q-5 0-8-5M42 20q7-6 5-15M45 13q5 0 8-5" stroke="#9A6A45" stroke-width="3.4" fill="none"/>
+      <ellipse cx="13" cy="28" rx="7" ry="4" transform="rotate(-22 13 28)" fill="#B07A4E"/><ellipse cx="51" cy="28" rx="7" ry="4" transform="rotate(22 51 28)" fill="#B07A4E"/>
+      <ellipse cx="32" cy="35" rx="16" ry="17" fill="#B07A4E"/><ellipse cx="32" cy="46" rx="10" ry="7.5" fill="#EBCBA5"/>
+      <circle class="rnose" cx="32" cy="42" r="5.2" fill="#EF2D3D"/></g><circle cx="30.4" cy="40.2" r="1.5" fill="#fff" opacity=".8"/>
+      <ellipse cx="12.5" cy="28.3" rx="3.6" ry="1.8" transform="rotate(-22 12.5 28.3)" fill="#FFC2CF"/><ellipse cx="51.5" cy="28.3" rx="3.6" ry="1.8" transform="rotate(22 51.5 28.3)" fill="#FFC2CF"/>
+      ${eyes(31, 7)}${blush(38, 11.5)}`,
     jack: `<g ${sw}><path d="M32 18q-1-8 5-11" stroke="#7A4E2C" stroke-width="3.4" fill="none"/>
       <ellipse cx="20" cy="38" rx="13" ry="17" fill="#F28A24"/><ellipse cx="44" cy="38" rx="13" ry="17" fill="#F28A24"/><ellipse cx="32" cy="38" rx="11" ry="18.5" fill="#FF9F3A"/>
       <path d="M20 30l6 5h-8zM44 30l-6 5h8zM18 44q14 10 28 0l-4 1-2 3-3-3-4 3-3-3-3 3-2-3z" fill="#FFE04A"/></g>`,
@@ -3371,7 +3384,12 @@ const FARM = (() => {
 /* 밤(opt.scene, 밭 화면만): 바닥을 어둡게 + 별, 장식·칸은 어둡게, 불 켜지는 장식(lit)은 빛남. 비: 빗줄기(움직임 줄이기면 멈춘 줄) */
 .fmyard.fmF.fm-night{--fm-pat:radial-gradient(circle at 20% 8%,rgba(255,255,255,.95) 0 1.3px,transparent 2.2px),radial-gradient(circle at 62% 4%,rgba(255,255,255,.8) 0 1px,transparent 1.8px),radial-gradient(circle at 86% 12%,rgba(255,255,255,.9) 0 1.3px,transparent 2.2px),radial-gradient(circle at 42% 16%,rgba(255,255,255,.7) 0 1px,transparent 1.7px),linear-gradient(rgba(8,16,48,.62),rgba(8,16,48,.55));--fm-pat-sz:100% 100%}
 .fmyard.fmF.fm-night .fmdeco:not(.lit),.fmyard.fmF.fm-night .fmse{filter:brightness(.55)}.fmyard.fmF.fm-night .fmc{filter:brightness(.72)}.fmyard.fmF.fm-night .fmc.ripe{filter:brightness(.9)}
-.fmyard.fmF.fm-night .fmdeco.lit{filter:drop-shadow(0 0 6px #FFD166) drop-shadow(0 0 14px rgba(255,190,80,.75))}
+.fmyard.fmF.fm-night .fmdeco.lit{filter:drop-shadow(0 0 6px #FFD166) drop-shadow(0 0 14px rgba(255,190,80,.75));animation:fmglow 2.4s ease-in-out infinite}
+/* 12-17 밤 반짝반짝: 불 켜진 장식 빛이 숨 쉬듯 + 작은 별 두 개 깜빡, 루돌프 코 깜빡. 움직임 줄이기면 멈춘 별만 */
+.fmyard.fmF.fm-night .fmdeco.lit::before,.fmyard.fmF.fm-night .fmdeco.lit::after{content:'✦';position:absolute;font-size:.36em;line-height:1;color:#FFF6C2;text-shadow:0 0 4px #FFD166;animation:fmtw 1.6s ease-in-out infinite;pointer-events:none}
+.fmyard.fmF.fm-night .fmdeco.lit::before{top:-.15em;left:-.2em}.fmyard.fmF.fm-night .fmdeco.lit::after{bottom:.05em;right:-.25em;font-size:.28em;animation-delay:.8s}
+.fmyard.fmF.fm-night .fa-rudolph .rnose{animation:fmnose 1.2s steps(2,jump-none) infinite}
+@keyframes fmglow{50%{filter:drop-shadow(0 0 9px #FFE08A) drop-shadow(0 0 20px rgba(255,200,90,.95))}}@keyframes fmtw{0%,100%{opacity:.15;transform:scale(.6)}50%{opacity:1;transform:scale(1.15)}}@keyframes fmnose{0%{fill:#EF2D3D}100%{fill:#FF8A8A}}
 .fmyard.fmF.fm-rain::before{content:'';position:absolute;inset:0;z-index:0;pointer-events:none;border-radius:inherit;background:linear-gradient(100deg,transparent 47%,rgba(255,255,255,.45) 48% 52%,transparent 53%) 0 0/34px 64px,linear-gradient(100deg,transparent 47%,rgba(255,255,255,.3) 48% 52%,transparent 53%) 17px 32px/34px 64px;animation:fmrain .8s linear infinite}
 @keyframes fmrain{to{background-position:-11px 64px,6px 96px}}      /* 빗방울 = 조각(34×64) 안 짧은 줄 하나 → 조각 경계에서 끊김 없음, 한 조각 높이만큼 내려 이음매 없이 되풀이. z 0 = 바닥에만(칸·장식 뒤, 글을 안 가림) */
 /* 작물별 자라는 모습: 어린 열매는 작고 옅게, 나무의 어린 열매는 모서리에 작게 */
@@ -3398,7 +3416,7 @@ const FARM = (() => {
 .fmpc{background:#fff;color:#1A2430;border-radius:16px;padding:18px 28px;display:grid;gap:4px;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.35);animation:fmpop .45s ease-out;font-size:1.05rem;word-break:keep-all}.fmpc b{font-size:1.6rem}
 :root[data-theme="dark"] .fmpc{background:#1E2A33;color:#fff}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .fmpc{background:#1E2A33;color:#fff}}
 .fmparty i{position:absolute;top:-16px;width:10px;height:14px;border-radius:2px;animation:fmconf 2s linear forwards}@keyframes fmconf{to{transform:translateY(110vh) rotate(720deg)}}
-@media (prefers-reduced-motion:reduce){.fmfx,.fmc.ripe::after,.fmparty i,.fmyard.fmF.fm-rain::before,.fmc.pop,.fmc.shake,.fmdeco.pop,#fmCoin.pop{animation:none}.fmc.ripe::after{opacity:.5}.fmparty i{display:none}}`;
+@media (prefers-reduced-motion:reduce){.fmfx,.fmc.ripe::after,.fmparty i,.fmyard.fmF.fm-rain::before,.fmc.pop,.fmc.shake,.fmdeco.pop,#fmCoin.pop,.fmyard.fmF.fm-night .fmdeco.lit,.fmyard.fmF.fm-night .fmdeco.lit::before,.fmyard.fmF.fm-night .fmdeco.lit::after,.fmyard.fmF.fm-night .fa-rudolph .rnose{animation:none}.fmc.ripe::after{opacity:.5}.fmparty i{display:none}}`;
   if (typeof document !== 'undefined' && !document.getElementById('farmCss')) { const el = document.createElement('style'); el.id = 'farmCss'; el.textContent = CSS; document.head.appendChild(el); }
   /* 12-02 밭 칸 누르기는 다시 그리지 않고 그 자리만 고침(폰에서 누를 때마다 화면 전체를 새로 그리면 스크롤이 튀었음) — 칸·코인·날씨·알림·씨앗 줄.
      밭 화면이 떠 있을 때만 참(아니면 앱이 다시 그림). 누른 칸 단추는 그대로 남으니 포커스·스크롤도 그대로 */
